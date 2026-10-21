@@ -182,12 +182,17 @@ function initContactModal() {
 
   if (!modal) return;
 
-  const openModal = () => {
-    // якщо користувач уже закривав вікно в цій сесії — більше не показуємо
-    if (sessionStorage.getItem('modalDismissed') === 'true') return;
+  const showModal = () => {
     modal.hidden = false;
     document.body.classList.add('is-modal-open');
     closeBtn?.focus();
+  };
+
+  // автоматичний показ через таймер: якщо користувач уже закривав вікно
+  // в цій сесії — більше не показуємо
+  const openModal = () => {
+    if (sessionStorage.getItem('modalDismissed') === 'true') return;
+    showModal();
   };
 
   const closeModal = () => {
@@ -198,6 +203,10 @@ function initContactModal() {
 
   // Таймер на 60 секунд
   setTimeout(openModal, MODAL_DELAY_MS);
+
+  // Ручний виклик: кнопка у підвалі відкриває вікно будь-коли
+  // (прапорець modalDismissed на ручне відкриття не впливає)
+  document.getElementById('openContact')?.addEventListener('click', showModal);
 
   closeBtn?.addEventListener('click', closeModal);
   backdrop?.addEventListener('click', closeModal);

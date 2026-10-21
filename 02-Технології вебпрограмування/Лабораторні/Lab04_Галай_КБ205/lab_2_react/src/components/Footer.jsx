@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'systemInfo';
+// Подія, якою кнопка у підвалі просить ContactForm відкрити модальне вікно
+const OPEN_CONTACT_EVENT = 'open-contact-modal';
 
 function Footer() {
   // Усі пари ключ/значення з localStorage для відображення
@@ -48,6 +50,15 @@ function Footer() {
       <p>
         <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="mailto:danylo.galai@gmail.com">danylo.galai@gmail.com</a> ·{' '}
         <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="tel:+380686812966">+380 (68) 681-29-66</a>
+      </p>
+      <p className="mt-2">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_CONTACT_EVENT))}
+          className="cursor-pointer text-amber-300 underline underline-offset-4 hover:text-white"
+        >
+          Зворотний зв'язок
+        </button>
       </p>
 
       <section className="mt-4 rounded-xl border border-dashed border-slate-600 p-4">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 const MODAL_DELAY_MS = 60_000;       // 1 хвилина
 const DISMISSED_KEY = 'modalDismissed';
+const OPEN_CONTACT_EVENT = 'open-contact-modal'; // той самий рядок, що у Footer.jsx
 
 // Ендпойнт форми на formspree.io (за методичкою — лише для навчальних цілей)
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
@@ -19,8 +20,20 @@ function ContactForm() {
   useEffect(() => {
     if (sessionStorage.getItem(DISMISSED_KEY) === 'true') return;
 
-    const timerId = setTimeout(() => setIsOpen(true), MODAL_DELAY_MS);
+    // Прапорець перевіряємо ще й у момент спрацювання: користувач міг закрити
+    // вікно (відкрите вручну з підвалу) раніше, ніж минула хвилина.
+    const timerId = setTimeout(() => {
+      if (sessionStorage.getItem(DISMISSED_KEY) !== 'true') setIsOpen(true);
+    }, MODAL_DELAY_MS);
     return () => clearTimeout(timerId);
+  }, []);
+
+  // Ручне відкриття: кнопка «Зворотний зв'язок» у підвалі шле подію на window.
+  // На прапорець DISMISSED_KEY це не впливає — вручну вікно можна відкривати завжди.
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener(OPEN_CONTACT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CONTACT_EVENT, open);
   }, []);
 
   // Закриття клавішею Escape (лише поки вікно відкрите)
