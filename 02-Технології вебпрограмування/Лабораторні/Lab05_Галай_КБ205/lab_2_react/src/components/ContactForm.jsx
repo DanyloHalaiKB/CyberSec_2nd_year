@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 const MODAL_DELAY_MS = 60_000; // 1 хвилина
 
-// УВАГА: перед здачею замінити на реальний ендпойнт із formspree.io
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/ВАШ_ЕНДПОЙНТ';
+// Ендпойнт форми на formspree.io (за методичкою — лише для навчальних цілей)
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
 
 function ContactForm() {
   const [isOpen, setIsOpen] = useState(false);

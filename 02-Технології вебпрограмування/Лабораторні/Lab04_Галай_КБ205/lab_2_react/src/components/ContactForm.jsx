@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 const MODAL_DELAY_MS = 60_000;       // 1 хвилина
 const DISMISSED_KEY = 'modalDismissed';
 
-// УВАГА: перед здачею замінити на реальний ендпойнт із formspree.io
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/ВАШ_ЕНДПОЙНТ';
+// Ендпойнт форми на formspree.io (за методичкою — лише для навчальних цілей)
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
 
 const inputClass =
   'w-full rounded-md border border-slate-300 bg-white p-2 text-sm focus:border-amber-600 focus:outline-2 focus:outline-amber-600 dark:border-slate-600 dark:bg-slate-800';
