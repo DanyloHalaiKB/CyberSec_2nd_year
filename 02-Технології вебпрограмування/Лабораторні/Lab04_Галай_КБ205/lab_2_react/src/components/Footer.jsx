@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'systemInfo';
 
-function Footer({ contacts }) {
-  const [info, setInfo] = useState({});
+function Footer() {
+  // Усі пари ключ/значення з localStorage для відображення
+  const [rows, setRows] = useState([]);
 
-  // useEffect із порожнім масивом залежностей = componentDidMount:
-  // код виконується ОДИН раз після монтування компонента, коли
-  // об'єкти navigator і screen вже точно доступні.
+  // useEffect з порожнім масивом залежностей = componentDidMount:
+  // код виконується ОДИН раз після монтування компонента.
   useEffect(() => {
     const data = {
       'User Agent': navigator.userAgent,
@@ -23,29 +23,39 @@ function Footer({ contacts }) {
     // localStorage зберігає лише рядки → серіалізуємо об'єкт
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 
-    // і одразу читаємо назад — щоб у JSX потрапили саме збережені дані
-    setInfo(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    // Зчитуємо назад УСЕ, що лежить у localStorage, і готуємо для виводу
+    const result = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const raw = localStorage.getItem(key);
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.entries(parsed).forEach(([field, value]) => result.push([`${key} → ${field}`, value]));
+          continue;
+        }
+      } catch {
+        // значення не JSON — виводимо як є
+      }
+      result.push([key, raw]);
+    }
+    setRows(result);
   }, []);
 
-  const year = new Date().getFullYear();
-
   return (
-    <footer className="rounded-2xl bg-ink px-6 py-6 text-slate-300">
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <a href={`mailto:${contacts.email}`} className="transition hover:text-white">
-          {contacts.email}
-        </a>
-        <a href={`tel:${contacts.phoneHref}`} className="transition hover:text-white">
-          {contacts.phone}
-        </a>
-      </div>
+    <footer className="bg-slate-900 p-6 text-sm text-slate-300 sm:px-10 dark:bg-black">
+      <h2 className="mb-2 text-base font-semibold text-white">Контакти</h2>
+      <p>
+        <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="mailto:danylo.galai@gmail.com">danylo.galai@gmail.com</a> ·{' '}
+        <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="tel:+380686812966">+380 (68) 681-29-66</a>
+      </p>
 
       <section className="mt-4 rounded-xl border border-dashed border-slate-600 p-4">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          Системна інформація (з localStorage)
+          Системна інформація — localStorage
         </h2>
-        <dl className="grid grid-cols-[minmax(110px,180px)_1fr] gap-x-4 gap-y-1 text-xs">
-          {Object.entries(info).map(([key, value]) => (
+        <dl className="grid grid-cols-[minmax(110px,200px)_1fr] gap-x-4 gap-y-1 text-xs">
+          {rows.map(([key, value]) => (
             <div key={key} className="contents">
               <dt className="font-semibold text-slate-400">{key}</dt>
               <dd className="break-words text-slate-300">{String(value)}</dd>
@@ -54,9 +64,8 @@ function Footer({ contacts }) {
         </dl>
       </section>
 
-      <p className="mt-3 text-xs text-slate-500">
-        © {year} Danylo Halai · Лабораторна робота №4
-      </p>
+      <p className="mt-3"><small className="text-slate-400">&copy; 2026 Danylo Halai. Лабораторна робота №4, НУ «Львівська політехніка».</small></p>
+      <p className="mt-2"><a className="font-medium text-amber-300 hover:text-white" href="#top">Нагору ↑</a></p>
     </footer>
   );
 }

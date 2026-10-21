@@ -14,6 +14,7 @@ Lab04_Галай_КБ205/
 ├── script.js       ← ВСЯ логіка Частини 1
 ├── screens/
 └── lab_2_react/    ← Частина 2: ті самі 4 задачі на useState / useEffect
+                       (базою є статичні компоненти Lab02/03, стилі — Tailwind)
 ```
 
 ---
@@ -37,7 +38,7 @@ localStorage.setItem('systemInfo', JSON.stringify(info));
 
 `renderSystemInfo()` виводить у підвалі **весь** вміст `localStorage` (перебір через
 `localStorage.length` + `localStorage.key(i)`), а не лише свій ключ — саме цього
-вимагає завдання. Тому в підвалі видно і `systemInfo`, і збережену `theme`.
+вимагає завдання. Блок у підвалі — `<dl id="sysinfoList">`, який заповнює `script.js`.
 
 ## Завдання 2 — Динамічний вміст із сервера
 
@@ -92,17 +93,21 @@ function themeByTime() {
 ```
 
 - **Автоматично:** при завантаженні тема визначається за часом доби (день 07:00–21:00).
-- **Вручну:** кнопка в навігації перемикає `body.dark-mode` і записує вибір у
-  `localStorage`.
-- **Пріоритет:** збережений ручний вибір > автовизначення.
+  Поки користувач не торкався кнопки, сторінка раз на хвилину перевіряє час і сама
+  змінює тему о 07:00 та 21:00 без перезавантаження.
+- **Вручну:** кнопка в навігації перемикає `body.dark-mode`. Вибір записується в
+  `sessionStorage` — він діє до закриття вкладки.
+- **Чому не `localStorage`:** якби ручний (або навіть автоматичний) вибір зберігався
+  назавжди, при наступному відвідуванні час доби вже не враховувався б і автоматика
+  перестала б працювати. Через `sessionStorage` кожен новий візит починається з автоматики.
 
 У CSS нічна тема реалізована перевизначенням **лише CSS-змінних**:
 
 ```css
 body.dark-mode {
-  --accent: #c9a7ff;
-  --surface: #1b1823;
-  --bg: #121019;
+  --accent: #e8b25c;
+  --surface: #1d1a16;
+  --bg: #12100d;
   ...
 }
 ```
@@ -192,12 +197,16 @@ Firefox) плюс API середовища (`document`, `fetch`, `localStorage`)
 
 ## Ключові моменти реалізації
 
+Базою є статичні компоненти з Лабораторних №2–3 (без props і даних у масивах). У Лаб.4
+додано лише те, що вимагає методичка: стан, ефекти, три нові компоненти
+(`Reviews`, `ContactForm`, `ThemeToggle`) і `dark:`-варіанти Tailwind для нічної теми.
+
 **Footer — `useEffect` як `componentDidMount`:**
 ```jsx
 useEffect(() => {
-  const data = { 'User Agent': navigator.userAgent, ... };
+  const data = { 'User Agent': navigator.userAgent, 'Платформа': navigator.platform, ... };
   localStorage.setItem('systemInfo', JSON.stringify(data));
-  setInfo(JSON.parse(localStorage.getItem('systemInfo')));
+  // далі зчитуємо localStorage назад і кладемо в стан rows для виводу
 }, []);   // ← порожній масив: рівно один раз при монтуванні
 ```
 
@@ -210,36 +219,59 @@ useEffect(() => {
   return () => { ignore = true; };   // функція очищення
 }, []);
 ```
-Стан `status` (`loading | ready | error`) керує умовним рендерингом через `&&`.
+Стан `status` (`loading | ready | error`) керує умовним рендерингом через `&&`,
+а список карток будується через `comments.map(...)` із `key={comment.id}`.
 
-**ContactForm — таймер із обов'язковим прибиранням:**
+**ContactForm — таймер із прибиранням і запам'ятовуванням закриття:**
 ```jsx
 useEffect(() => {
+  if (sessionStorage.getItem('modalDismissed') === 'true') return;  // вже закривав
   const timerId = setTimeout(() => setIsOpen(true), 60_000);
   return () => clearTimeout(timerId);   // ← без цього буде витік
 }, []);
-```
-Прапорець `dismissed` не дає вікну відкритись повторно після закриття.
 
-**Тема — стан + побічний ефект на DOM:**
+function close() {
+  setIsOpen(false);
+  sessionStorage.setItem('modalDismissed', 'true');
+}
+```
+`isOpen` початково `false`; кнопка «Закрити», клік по фону та `Esc` викликають `close()`.
+
+**Тема — стан + два ефекти:**
 ```jsx
-const [theme, setTheme] = useState(() => localStorage.getItem('theme') || themeByTime());
+const [theme, setTheme] = useState(() => sessionStorage.getItem('themeManual') || themeByTime());
 
+// автоматика: при завантаженні й раз на хвилину, доки користувач не натискав кнопку
 useEffect(() => {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
-  localStorage.setItem('theme', theme);
-}, [theme]);   // ← спрацьовує при кожній зміні теми
+  const check = () => { if (!sessionStorage.getItem('themeManual')) setTheme(themeByTime()); };
+  check();
+  const id = setInterval(check, 60_000);
+  return () => clearInterval(id);
+}, []);
+
+// застосування: клас dark на <body>
+useEffect(() => {
+  document.body.classList.toggle('dark', theme === 'dark');
+}, [theme]);
 ```
+Ручний вибір (`toggleTheme`) пишеться в `sessionStorage`, а не в `localStorage`: тоді при
+кожному новому візиті знову працює автоматика за часом доби.
 
 У Tailwind v4 керування темою за класом вмикається директивою в `src/index.css`:
 ```css
+@import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 ```
-після чого в компонентах працюють варіанти `dark:bg-slate-900`, `dark:text-slate-300`.
+після чого в компонентах працюють варіанти `dark:bg-slate-900`, `dark:text-amber-300`.
 
 `ThemeToggle` отримує `theme` і функцію `onToggle` через props — це стандартний спосіб
 передачі даних знизу вгору: дочірній компонент не змінює стан сам, а викликає передану
-йому функцію.
+йому функцію. `App` передає кнопку в `Header` як `children`, тому вона стоїть у навігації.
+
+**Перевірка:** автоматичні тести в Chromium із підміненим годинником пройшли для обох
+частин (44 перевірки): тема о 06:59 / 07:00 / 20:59 / 21:00, зміна теми без перезавантаження,
+модальне вікно не з'являється на 59-й секунді й з'являється після 60-ї, не відкривається
+повторно після закриття, п'ять відгуків у порядку отримання, `userAgent` і `platform` у футері.
 
 ## Питання для самоконтролю (React)
 
@@ -261,10 +293,11 @@ React порівнює елементи масиву за `Object.is` із по�
 повторний рендер при виклику сетера.
 
 **4. Як запобігти повторному відкриттю модального вікна?**
-Окремим станом-прапорцем: `const [dismissed, setDismissed] = useState(false)`, який
-встановлюється в `close()` і перевіряється при рендері (`if (!isOpen || dismissed) return null`).
-Для збереження між перезавантаженнями сторінки — `sessionStorage` (як у Частині 1) або
-`localStorage`.
+Запам'ятати закриття в `sessionStorage`: у `close()` — `sessionStorage.setItem('modalDismissed', 'true')`,
+а в ефекті з таймером на початку — `if (sessionStorage.getItem('modalDismissed') === 'true') return;`.
+Стан у `useState` пережив би лише поточний рендер-цикл і зникав би при перезавантаженні
+сторінки, а `sessionStorage` живе до закриття вкладки, тобто рівно «протягом сесії».
+`localStorage` не підходить: вікно не з'являлось би вже ніколи.
 
 **5. Різниця між прямим маніпулюванням DOM і декларативним підходом React.**
 Імперативно (`document.getElementById(...).innerHTML = ...`) ви описуєте **послідовність

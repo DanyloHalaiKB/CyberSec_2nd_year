@@ -244,18 +244,29 @@ function applyTheme(theme) {
   if (btn) btn.setAttribute('aria-pressed', String(isDark));
   if (icon) icon.textContent = isDark ? '☀' : '🌙';
   if (text) text.textContent = isDark ? 'Денна тема' : 'Нічна тема';
-
-  localStorage.setItem('theme', theme);
 }
 
+/**
+ * Автоматичний режим: тема береться з поточного часу доби.
+ * Ручний вибір (кнопка) діє лише до закриття вкладки — він лежить у
+ * sessionStorage. Так при кожному новому відкритті сайту знову працює
+ * автоматика, а не «застрягла» тема з минулого візиту.
+ */
 function initTheme() {
-  // Пріоритет: ручний вибір користувача → автовизначення за часом доби
-  const saved = localStorage.getItem('theme');
-  applyTheme(saved || themeByTime());
+  const manual = () => sessionStorage.getItem('themeManual');
+
+  applyTheme(manual() || themeByTime());
+
+  // Поки користувач не торкався кнопки, раз на хвилину перевіряємо час,
+  // щоб тема сама змінилась о 07:00 і о 21:00 без перезавантаження.
+  setInterval(() => {
+    if (!manual()) applyTheme(themeByTime());
+  }, 60_000);
 
   document.getElementById('themeToggle')?.addEventListener('click', () => {
-    const current = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
-    applyTheme(current === 'dark' ? 'light' : 'dark');
+    const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+    sessionStorage.setItem('themeManual', next);
+    applyTheme(next);
   });
 }
 

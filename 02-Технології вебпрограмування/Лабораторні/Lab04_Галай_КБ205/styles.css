@@ -14,13 +14,13 @@
 
 /* ---------- 1. ТОКЕНИ ---------------------------------------------------- */
 :root {
-  --accent:        #4c2a86;
-  --accent-soft:   #ede7f6;
-  --text:          #1c1b1f;
-  --text-muted:    #5c5b62;
+  --accent:        #b87311;
+  --accent-soft:   #f6f0e7;
+  --text:          #1f1e1b;
+  --text-muted:    #625f5b;
   --surface:       #ffffff;
-  --bg:            #f4f2f7;
-  --border:        #ddd8e4;
+  --bg:            #f7f6f2;
+  --border:        #e4e3d8;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -650,13 +650,13 @@ body.is-modal-open {
 /* ---------- 13. НІЧНА ТЕМА ----------------------------------------------- */
 /* Перевизначаємо лише токени — усі компоненти підхоплюють нові значення */
 body.dark-mode {
-  --accent:      #c9a7ff;
-  --accent-soft: #2a2333;
-  --text:        #e7e1ee;
-  --text-muted:  #a9a2b5;
-  --surface:     #1b1823;
-  --bg:          #121019;
-  --border:      #3a3448;
+  --accent:      #e8b25c;
+  --accent-soft: #2c261d;
+  --text:        #ece7df;
+  --text-muted:  #ada79d;
+  --surface:     #1d1a16;
+  --bg:          #12100d;
+  --border:      #3d372d;
 }
 
 body.dark-mode .page {
@@ -664,11 +664,11 @@ body.dark-mode .page {
 }
 
 body.dark-mode .tag--primary {
-  color: #1b1823;
+  color: #1d1a16;
 }
 
 body.dark-mode .form__submit {
-  color: #1b1823;
+  color: #1d1a16;
 }
 
 body.dark-mode .footer {
