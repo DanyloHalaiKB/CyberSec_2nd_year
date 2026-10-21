@@ -7,7 +7,7 @@ function Profile() {
           Студент спеціальності «Кібербезпека та програмування» з міцною базою в{' '}
           <strong className="font-semibold text-amber-800">C#</strong>, <strong className="font-semibold text-amber-800">Python</strong>, <strong className="font-semibold text-amber-800">C++</strong>, управлінні{' '}
           <strong className="font-semibold text-amber-800">SQL</strong>-базами даних та бекенд-розробці. Аналітичний та адаптивний,
-          з практичним досвідом об'єктно-орієнтованого програмування, інтеграції ШІ,
+          з практичним досвідом об'єктно-орієнтованого програмування, QA-тестування, використання ШІ-асистентів Claude та Gemini,
           виробництва цифрового медіаконтенту та самостійних технічних досліджень.
         </p>
         <p>

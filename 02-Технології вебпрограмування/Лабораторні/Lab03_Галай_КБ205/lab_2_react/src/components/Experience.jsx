@@ -26,6 +26,14 @@ function Experience() {
           <li>Постобробка, кольорокорекція та оптимізація експорту в DaVinci Resolve.</li>
         </ul>
       </article>
+
+      <article className="mb-4 rounded-xl border border-l-4 border-slate-200 border-l-amber-600 bg-slate-50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+        <h3 className="text-lg font-semibold text-slate-900">QA-тестувальник (Quality Assurance)</h3>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 marker:text-amber-600">
+          <li>Тестування програмного забезпечення: перевірка роботи за сценаріями та порівняння фактичного результату з очікуваним.</li>
+          <li>Фіксація та опис виявлених дефектів для команди розробки.</li>
+        </ul>
+      </article>
     </section>
   );
 }

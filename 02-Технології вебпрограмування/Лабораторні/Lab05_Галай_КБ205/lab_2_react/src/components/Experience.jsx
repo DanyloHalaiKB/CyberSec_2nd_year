@@ -13,9 +13,11 @@ function Experience({ jobs }) {
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold text-ink">{job.title}</h3>
-              <p className="text-sm text-slate-500">
-                {job.period} · {job.location}
-              </p>
+              {job.period && (
+                <p className="text-sm text-slate-500">
+                  {job.period} · {job.location}
+                </p>
+              )}
             </div>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700 marker:text-brand dark:text-slate-300">
               {job.points.map((point, i) => (
