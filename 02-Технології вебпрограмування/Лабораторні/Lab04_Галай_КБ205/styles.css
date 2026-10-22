@@ -16,6 +16,7 @@
 :root {
   --accent:        #b87311;
   --accent-soft:   #f6f0e7;
+  --modal-blur:    6px;   /* сила розмиття фону під модальним вікном */
   --text:          #1f1e1b;
   --text-muted:    #625f5b;
   --surface:       #ffffff;
@@ -300,18 +301,22 @@ time {
 }
 
 .footer__btn {
-  padding: 0;
-  border: none;
+  padding: 2px var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
   background: none;
   color: var(--accent);
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease,
+              transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .footer__btn:hover {
-  text-decoration-thickness: 2px;
+  background-color: var(--accent);
+  color: var(--surface);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .footer__copy {
@@ -561,7 +566,19 @@ body.is-modal-open {
 .modal__backdrop {
   position: absolute;
   inset: 0;
+  background-color: rgba(28, 27, 32, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition: background-color 0.3s ease, backdrop-filter 0.3s ease,
+              -webkit-backdrop-filter 0.3s ease;
+}
+
+/* клас .is-open додає/знімає script.js: завдяки transition і фон розмивається,
+   і вікно з'являється плавно — як при відкритті, так і при закритті */
+.modal.is-open .modal__backdrop {
   background-color: rgba(28, 27, 32, 0.6);
+  -webkit-backdrop-filter: blur(var(--modal-blur));
+  backdrop-filter: blur(var(--modal-blur));
 }
 
 .modal__dialog {
@@ -573,6 +590,21 @@ body.is-modal-open {
   border-radius: var(--radius);
   background-color: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.modal.is-open .modal__dialog {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__backdrop,
+  .modal__dialog {
+    transition: none;
+  }
 }
 
 .modal__close {
@@ -590,9 +622,14 @@ body.is-modal-open {
   cursor: pointer;
 }
 
+.modal__close {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.25s ease;
+}
+
 .modal__close:hover {
   background-color: var(--accent-soft);
   color: var(--accent);
+  transform: rotate(90deg);
 }
 
 .modal__title {
@@ -627,6 +664,14 @@ body.is-modal-open {
   font-size: 0.9rem;
 }
 
+.form__input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form__input:hover {
+  border-color: var(--accent);
+}
+
 .form__input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -649,8 +694,19 @@ body.is-modal-open {
   cursor: pointer;
 }
 
+.form__submit {
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
 .form__submit:hover {
   filter: brightness(0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+.form__submit:active {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .form__status {

@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react';
 
 const MODAL_DELAY_MS = 60_000;       // 1 хвилина
 const DISMISSED_KEY = 'modalDismissed';
+const EXIT_MS = 300;                  // має збігатися з duration-300 нижче
 const OPEN_CONTACT_EVENT = 'open-contact-modal'; // той самий рядок, що у Footer.jsx
 
 // Ендпойнт форми на formspree.io (за методичкою — лише для навчальних цілей)
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
 
 const inputClass =
-  'w-full rounded-md border border-slate-300 bg-white p-2 text-sm focus:border-amber-600 focus:outline-2 focus:outline-amber-600 dark:border-slate-600 dark:bg-slate-800';
+  'w-full rounded-md border border-slate-300 bg-white p-2 text-sm transition hover:border-amber-600 focus:border-amber-600 focus:outline-2 focus:outline-amber-600 dark:border-slate-600 dark:bg-slate-800';
 
 function ContactForm() {
   const [isOpen, setIsOpen] = useState(false);
+  // isRendered — чи є вікно в DOM; shown — чи грає «відкрита» анімація.
+  // Окремо від isOpen, щоб вікно встигало плавно зникнути перед демонтуванням.
+  const [isRendered, setIsRendered] = useState(false);
+  const [shown, setShown] = useState(false);
   const [formError, setFormError] = useState('');
 
   // Таймер відкриття. Якщо користувач уже закривав вікно в цій сесії
@@ -35,6 +40,18 @@ function ContactForm() {
     window.addEventListener(OPEN_CONTACT_EVENT, open);
     return () => window.removeEventListener(OPEN_CONTACT_EVENT, open);
   }, []);
+
+  // Анімація появи/зникнення: розмиття фону й прозорість змінюються плавно
+  useEffect(() => {
+    if (isOpen) {
+      setIsRendered(true);
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+      return () => cancelAnimationFrame(raf);
+    }
+    setShown(false);
+    const timerId = setTimeout(() => setIsRendered(false), EXIT_MS);
+    return () => clearTimeout(timerId);
+  }, [isOpen]);
 
   // Закриття клавішею Escape (лише поки вікно відкрите)
   useEffect(() => {
@@ -60,24 +77,32 @@ function ContactForm() {
     }
   }
 
-  // Умовний рендеринг: якщо isOpen хибне — не рендериться нічого
-  if (!isOpen) return null;
+  // Умовний рендеринг: поки вікно не потрібне (і анімація зникнення завершена) — нічого не рендеримо
+  if (!isRendered) return null;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={close} aria-hidden="true" />
+      <div
+        className={`absolute inset-0 transition-[background-color,backdrop-filter] duration-300 motion-reduce:transition-none ${
+          shown ? 'bg-black/60 backdrop-blur-[6px]' : 'bg-black/0 backdrop-blur-none'
+        }`}
+        onClick={close}
+        aria-hidden="true"
+      />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-title"
-        className="relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
+        className={`relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition duration-300 motion-reduce:transition-none dark:bg-slate-900 ${
+          shown ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-95 opacity-0'
+        }`}
       >
         <button
           type="button"
           onClick={close}
           aria-label="Закрити"
-          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition hover:bg-amber-50 hover:text-amber-800 dark:hover:bg-slate-800"
+          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition duration-200 hover:rotate-90 hover:bg-amber-50 hover:text-amber-800 dark:hover:bg-slate-800"
         >
           &times;
         </button>
@@ -112,7 +137,7 @@ function ContactForm() {
 
           <button
             type="submit"
-            className="rounded-md bg-amber-700 px-4 py-2 font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-400"
+            className="rounded-md bg-amber-700 px-4 py-2 font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-amber-800 hover:shadow-lg active:translate-y-0 active:shadow-none dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-400"
           >
             Надіслати
           </button>

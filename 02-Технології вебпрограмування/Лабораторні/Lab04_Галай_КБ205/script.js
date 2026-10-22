@@ -172,6 +172,7 @@ function renderReviews(comments) {
    ------------------------------------------------------------------------ */
 
 const MODAL_DELAY_MS = 60_000; // 1 хвилина
+const MODAL_ANIM_MS = 300;     // має збігатися з transition у styles.css
 
 function initContactModal() {
   const modal = document.getElementById('contactModal');
@@ -184,6 +185,8 @@ function initContactModal() {
 
   const showModal = () => {
     modal.hidden = false;
+    void modal.offsetWidth;            // примусовий reflow, щоб transition спрацював
+    modal.classList.add('is-open');    // плавне розмиття фону й поява вікна
     document.body.classList.add('is-modal-open');
     closeBtn?.focus();
   };
@@ -196,9 +199,13 @@ function initContactModal() {
   };
 
   const closeModal = () => {
-    modal.hidden = true;
+    modal.classList.remove('is-open'); // запускає зворотну анімацію (розмиття зникає)
     document.body.classList.remove('is-modal-open');
     sessionStorage.setItem('modalDismissed', 'true');
+    // ховаємо елемент повністю лише після завершення анімації
+    setTimeout(() => {
+      if (!modal.classList.contains('is-open')) modal.hidden = true;
+    }, MODAL_ANIM_MS);
   };
 
   // Таймер на 60 секунд
@@ -213,7 +220,7 @@ function initContactModal() {
 
   // Закриття клавішею Escape
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !modal.hidden) closeModal();
+    if (event.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
   });
 
   // Попередження, якщо ендпойнт Formspree ще не підставлений

@@ -55,7 +55,7 @@ function Footer() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_CONTACT_EVENT))}
-          className="cursor-pointer text-amber-300 underline underline-offset-4 hover:text-white"
+          className="cursor-pointer rounded-full border border-amber-300 px-4 py-1 text-amber-300 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 hover:text-slate-900 hover:shadow-lg"
         >
           Зворотний зв'язок
         </button>
