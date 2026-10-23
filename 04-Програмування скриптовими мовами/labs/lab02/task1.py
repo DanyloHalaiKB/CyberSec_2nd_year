@@ -167,12 +167,19 @@ class Admin(User):
         )
 
 
+def _validate_ip(ip: str) -> None:
+    """Перевіряє, що ip - рядок із коректною IPv4/IPv6-адресою."""
+    if not isinstance(ip, str):
+        raise ValueError(f"IP-адреса має бути рядком, отримано {ip!r}")
+    ipaddress.ip_address(ip)
+
+
 class Session:
     """Сеанс користувача: IP, час входу та остання активність (UTC)."""
 
     def __init__(self, ip: str) -> None:
         """Створює сеанс; некоректна IP-адреса дає ValueError."""
-        ipaddress.ip_address(ip)
+        _validate_ip(ip)
         now = _utc_now()
         self.ip = ip
         self.login_time = now
@@ -233,15 +240,15 @@ class AuditLog:
 
 
 class UserAccount:
-    """Акаунт: композиція (Has-A) User, Session та AuditLog."""
+    """Акаунт: композиція (Has-A) User, Session та AuditLog.
 
-    # Дозволені ключі: ключ -> (назва атрибута, допустимі типи).
-    # Хеш і сіль пароля через ключі недоступні.
-    _ITEMS: dict[str, tuple[str, tuple[type, ...]]] = {
-        "user": ("user", (User,)),
-        "session": ("session", (Session, type(None))),
-        "audit_log": ("audit_log", (AuditLog,)),
-    }
+    Сеанс створюється лише методом login(), тому через ключі він доступний
+    тільки для читання; змінити можна лише користувача, і це завершує
+    поточний сеанс. Хеш і сіль пароля через ключі недоступні.
+    """
+
+    _READABLE_KEYS = ("user", "session", "audit_log")
+    _WRITABLE_TYPES: dict[str, type] = {"user": User}
 
     def __init__(
         self,
@@ -250,16 +257,41 @@ class UserAccount:
         audit_log: AuditLog | None = None,
         timeout_sec: int = SESSION_TIMEOUT_SEC,
     ) -> None:
-        """Об'єднує переданих (або нових) User, Session та AuditLog."""
+        """Об'єднує переданих (або нових) User, Session та AuditLog.
+
+        Передавати готовий session слід лише з довіреного коду
+        (наприклад, під час відновлення збереженого сеансу).
+        """
         if timeout_sec <= 0:
             raise ValueError("timeout_sec має бути додатним числом.")
+        for name, value, expected in (
+            ("user", user, User),
+            ("session", session, (Session, type(None))),
+            ("audit_log", audit_log, (AuditLog, type(None))),
+        ):
+            if not isinstance(value, expected):
+                raise TypeError(
+                    f"Параметр {name!r} має інший тип: {type(value).__name__}."
+                )
         self.timeout_sec = timeout_sec
-        self["user"] = user
-        self["session"] = session
-        self["audit_log"] = AuditLog() if audit_log is None else audit_log
+        self.user = user
+        self.session = session
+        self.audit_log = AuditLog() if audit_log is None else audit_log
+
+    def _end_session(self, action: str) -> None:
+        """Завершує поточний сеанс (якщо він є) і фіксує подію в аудиті."""
+        if self.session is not None:
+            self.audit_log.add_log(self.user.username, action)
+            self.session = None
 
     def login(self, username: str, password: str, ip: str) -> bool:
         """Автентифікує користувача й створює сеанс лише після успіху."""
+        try:
+            _validate_ip(ip)
+        except ValueError:
+            # Спробу входу з некоректними даними теж потрібно зафіксувати.
+            self.audit_log.add_log(str(username), "login_failure")
+            raise
         # Пароль перевіряється завжди, щоб час відповіді не залежав від
         # того, чи існує такий логін.
         password_ok = self.user.check_password(password)
@@ -268,6 +300,7 @@ class UserAccount:
         ):
             self.audit_log.add_log(str(username), "login_failure")
             return False
+        self._end_session("session_replaced")
         session = Session(ip)
         session.touch()
         self.session = session
@@ -282,45 +315,46 @@ class UserAccount:
         if self.session is None:
             return False
         if not self.user.active:
-            self.audit_log.add_log(self.user.username, "session_revoked")
-            self.session = None
+            self._end_session("session_revoked")
             return False
         if self.session.is_active(self.timeout_sec):
             self.session.touch()
             return True
-        self.audit_log.add_log(self.user.username, "session_timeout")
-        self.session = None
+        self._end_session("session_timeout")
         return False
 
     def logout(self) -> bool:
         """Завершує сеанс і фіксує подію; False, якщо сеансу не було."""
         if self.session is None:
             return False
-        self.audit_log.add_log(self.user.username, "logout")
-        self.session = None
+        self._end_session("logout")
         return True
 
     def __getitem__(self, key: str) -> User | Session | AuditLog | None:
         """Повертає дозволений атрибут: account["user"], ["session"], ..."""
-        if key not in self._ITEMS:
+        if key not in self._READABLE_KEYS:
             raise KeyError(key)
-        return getattr(self, self._ITEMS[key][0])
+        return getattr(self, key)
 
     def __setitem__(self, key: str, value: object) -> None:
-        """Записує дозволений атрибут із перевіркою типу."""
-        if key not in self._ITEMS:
+        """Змінює дозволений атрибут (лише "user") із перевіркою типу.
+
+        Зміна користувача завершує поточний сеанс: сеанс, відкритий
+        іншою людиною, не може перейти до іншого облікового запису.
+        """
+        if key not in self._READABLE_KEYS:
             raise KeyError(key)
-        attr, allowed_types = self._ITEMS[key]
-        if not isinstance(value, allowed_types):
-            names = " або ".join(
-                "None" if t is type(None) else t.__name__
-                for t in allowed_types
-            )
+        if key not in self._WRITABLE_TYPES:
+            raise KeyError(f"{key!r} доступний лише для читання")
+        expected = self._WRITABLE_TYPES[key]
+        if not isinstance(value, expected):
             raise TypeError(
-                f"Для ключа {key!r} очікується {names}, "
+                f"Для ключа {key!r} очікується {expected.__name__}, "
                 f"отримано {type(value).__name__}."
             )
-        setattr(self, attr, value)
+        if value is not self.user:
+            self._end_session("session_revoked")
+        self.user = value
 
 
 def _section(title: str) -> None:
@@ -376,9 +410,13 @@ def demo() -> None:
         except KeyError as error:
             print(f"KeyError: ключ {error} недоступний")
     try:
-        account["session"] = "не сеанс"
+        account["user"] = "не користувач"
     except TypeError as error:
         print(f"TypeError: {error}")
+    try:
+        account["session"] = Session("6.6.6.6")
+    except KeyError as error:
+        print(f"KeyError: {error}")
 
     _section("6. Завершення сеансу за таймаутом (імітація)")
     session = account["session"]
@@ -393,7 +431,14 @@ def demo() -> None:
     print(f"Вихід: {account.logout()}")
     print(f"is_authenticated: {account.is_authenticated()}")
 
-    _section("8. Журнал аудиту")
+    _section("8. Підміна користувача завершує сеанс")
+    account.login("admin_olga", "S3cure!Passw0rd", "10.0.0.5")
+    guest = User("guest_ivan", "ivan_g@corp.example.com", "Gu3stPassw0rd")
+    account["user"] = guest
+    print(f"is_authenticated після зміни user: {account.is_authenticated()}")
+    account["user"] = admin
+
+    _section("9. Журнал аудиту")
     account["audit_log"].show_all()
 
 

@@ -2,4 +2,5 @@
 
 /* Tailwind v4: темна тема керується класом .dark (його ставить React),
    а не системною темою через prefers-color-scheme. */
+
 @custom-variant dark (&:where(.dark, .dark *));

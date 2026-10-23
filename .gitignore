@@ -28,7 +28,14 @@ desktop.ini
 *.pdf
 
 # --- Згенеровані дані лабораторних (CSV/JSON з реальних прогонів) ---
-**/labs/**/data/
+**/labs/**/data/*
+!**/labs/lab03/data/seed.json
+
+# --- ЛР-3: у Git іде seed.json, а файли бази SQLite - ні ---
+**/labs/lab03/data/*.sqlite3
+**/labs/lab03/data/*.sqlite3-*
+**/labs/lab03/data/*.db
+**/labs/lab03/data/*.db-*
 
 # --- До коміту йдуть лише README.md, інші .md (нотатки, підготовка) - ні ---
 *.md

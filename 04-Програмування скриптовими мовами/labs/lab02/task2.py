@@ -10,14 +10,18 @@
 
 import argparse
 import csv
+import ipaddress
 import json
 import logging
+import posixpath
+import re
 import sys
 from collections import defaultdict
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import unquote
 
 REQUIRED_COLUMNS = ("Timestamp", "UserID", "Action", "Resource", "IP")
 
@@ -40,12 +44,32 @@ DEFAULT_CRITICAL_PREFIXES = ("/prod", "/finance", "/admin")
 DEFAULT_MASS_THRESHOLD = 10
 DEFAULT_MASS_WINDOW_MIN = 60
 DEFAULT_REPORT_NAME = "off_hours_audit.json"
+MAX_WINDOW_MIN = 10_080  # не більше тижня
+
+# Формати полів CSV. Поля з керувальними символами (перенесення рядка,
+# ESC-послідовності) відхиляються, щоб не підроблювати рядки логів і
+# не керувати терміналом через вміст журналу.
+USER_ID_PATTERN = re.compile(r"[A-Za-z0-9_.@-]{1,64}")
+ACTION_PATTERN = re.compile(r"[A-Za-z_]{1,32}")
+RESOURCE_PATTERN = re.compile(r"[^\x00-\x1f\x7f-\x9f\u2028\u2029]{1,512}")
 
 # Власний рівень логування для тривог (між WARNING=30 та ERROR=40)
 ALERT_LEVEL = 35
 logging.addLevelName(ALERT_LEVEL, "ALERT")
 
 logger = logging.getLogger("lab02.activity")
+
+
+def normalize_resource(resource: str) -> str:
+    """Нормалізує шлях ресурсу для порівняння.
+
+    Декодує %XX, замінює зворотний слеш на "/", зводить повторні "/" до одного,
+    прибирає "." та "..", приводить до нижнього регістру. Так
+    "/docs/../Finance/x" і "//finance/x" розпізнаються як один каталог.
+    """
+    path = unquote(resource).replace("\\", "/")
+    path = re.sub(r"/{2,}", "/", path)
+    return posixpath.normpath(path).lower()
 
 
 @dataclass(frozen=True)
@@ -60,9 +84,10 @@ class ActivityRecord:
 
     def is_critical(self, prefixes: Sequence[str]) -> bool:
         """Перевіряє, чи ресурс лежить у каталозі зі списку критичних."""
+        path = normalize_resource(self.resource)
         for prefix in prefixes:
-            base = prefix.rstrip("/")
-            if self.resource == base or self.resource.startswith(base + "/"):
+            base = normalize_resource(prefix).rstrip("/")
+            if path == base or path.startswith(base + "/"):
                 return True
         return False
 
@@ -84,6 +109,26 @@ def positive_int(value: str) -> int:
     if number <= 0:
         raise argparse.ArgumentTypeError("значення має бути більше нуля")
     return number
+
+
+def window_minutes(value: str) -> int:
+    """Тип аргументу argparse: розмір вікна від 1 до MAX_WINDOW_MIN хвилин."""
+    number = positive_int(value)
+    if number > MAX_WINDOW_MIN:
+        raise argparse.ArgumentTypeError(
+            f"значення не може перевищувати {MAX_WINDOW_MIN} хв"
+        )
+    return number
+
+
+def critical_prefix(value: str) -> str:
+    """Тип аргументу argparse: каталог критичних ресурсів (не корінь)."""
+    normalized = normalize_resource(value) if value.strip() else ""
+    if normalized in ("", ".", "/"):
+        raise argparse.ArgumentTypeError(
+            "каталог не може бути порожнім або кореневим '/'"
+        )
+    return value
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -117,6 +162,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--critical-prefix",
         action="append",
+        type=critical_prefix,
         default=None,
         metavar="PATH",
         help=(
@@ -134,10 +180,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--mass-window-min",
-        type=positive_int,
+        type=window_minutes,
         default=DEFAULT_MASS_WINDOW_MIN,
-        help="розмір ковзного вікна в хвилинах "
-        f"(за замовчуванням {DEFAULT_MASS_WINDOW_MIN})",
+        help="розмір ковзного вікна в хвилинах, 1-"
+        f"{MAX_WINDOW_MIN} (за замовчуванням {DEFAULT_MASS_WINDOW_MIN})",
     )
 
 
@@ -168,6 +214,20 @@ def configure_logging(log_file: Path | None) -> None:
         logger.addHandler(file_handler)
 
 
+def validate_fields(values: dict[str, str]) -> None:
+    """Перевіряє формат полів рядка; при помилці - ValueError."""
+    if not USER_ID_PATTERN.fullmatch(values["UserID"]):
+        raise ValueError("некоректний UserID")
+    if not ACTION_PATTERN.fullmatch(values["Action"]):
+        raise ValueError("некоректна дія (Action)")
+    if not RESOURCE_PATTERN.fullmatch(values["Resource"]):
+        raise ValueError("некоректний ресурс (керувальні символи або довжина)")
+    try:
+        ipaddress.ip_address(values["IP"])
+    except ValueError:
+        raise ValueError("некоректна IP-адреса") from None
+
+
 def read_activity(path: Path, errors: list[str]) -> Iterator[ActivityRecord]:
     """Генератор: читає CSV по одному рядку, некоректні рядки пропускає.
 
@@ -187,6 +247,7 @@ def read_activity(path: Path, errors: list[str]) -> Iterator[ActivityRecord]:
                 }
                 if not all(values.values()):
                     raise ValueError("порожнє значення")
+                validate_fields(values)
                 try:
                     timestamp = datetime.fromisoformat(values["Timestamp"])
                 except ValueError:
@@ -202,7 +263,7 @@ def read_activity(path: Path, errors: list[str]) -> Iterator[ActivityRecord]:
                     resource=values["Resource"],
                     ip=values["IP"],
                 )
-            except (ValueError, AttributeError, TypeError) as error:
+            except ValueError as error:
                 errors.append(f"рядок {reader.line_num}: {error}")
 
 
@@ -217,7 +278,7 @@ def off_hours_reasons(timestamp: datetime) -> list[str]:
 
 
 def group_by_user(
-    records: Sequence[ActivityRecord],
+    records: Iterable[ActivityRecord],
 ) -> defaultdict[str, list[ActivityRecord]]:
     """Групує дії за користувачами (collections.defaultdict)."""
     by_user: defaultdict[str, list[ActivityRecord]] = defaultdict(list)
@@ -289,6 +350,7 @@ def find_mass_access(
                 ),
                 "resources": sorted({r.resource for r in in_window}),
                 "ips": sorted({r.ip for r in in_window}),
+                "events": [r.to_dict() for r in in_window],
             }
         )
     return sorted(alerts, key=lambda a: (-a["count"], a["user_id"]))
@@ -325,19 +387,39 @@ def save_report(report: dict, path: Path) -> None:
         json.dump(report, file, indent=2, ensure_ascii=False)
 
 
+def _same_file(first: Path | None, second: Path | None) -> bool:
+    """Перевіряє, чи два шляхи вказують на один і той самий файл."""
+    if first is None or second is None:
+        return False
+    return first.resolve() == second.resolve()
+
+
 def analyze(args: argparse.Namespace) -> int:
     """Виконує аналіз журналу. Повертає код завершення (0 - успіх)."""
-    configure_logging(args.log_file)
     log_path: Path = args.activity_log
     report_path: Path = args.out_report or log_path.with_name(
         DEFAULT_REPORT_NAME
     )
     prefixes = tuple(args.critical_prefix or DEFAULT_CRITICAL_PREFIXES)
 
+    # Звіт і лог-файл не можуть збігатися з вхідним журналом (це знищило б
+    # дані) і один з одним.
+    clash = None
+    if _same_file(report_path, log_path):
+        clash = "--out-report збігається з --activity-log"
+    elif _same_file(args.log_file, log_path):
+        clash = "--log-file збігається з --activity-log"
+    elif _same_file(args.log_file, report_path):
+        clash = "--log-file збігається з --out-report"
+    configure_logging(None if clash else args.log_file)
+    if clash:
+        logger.error("Некоректні шляхи: %s.", clash)
+        return 1
+
     logger.info("Читання журналу активності %s...", log_path)
     skipped: list[str] = []
     try:
-        records = list(read_activity(log_path, skipped))
+        by_user = group_by_user(read_activity(log_path, skipped))
     except FileNotFoundError:
         logger.error("Файл журналу не знайдено: %s", log_path)
         return 1
@@ -348,13 +430,13 @@ def analyze(args: argparse.Namespace) -> int:
         logger.error("Не вдалося прочитати журнал %s: %s", log_path, error)
         return 1
 
-    logger.info("Оброблено записів: %d.", len(records))
+    total_records = sum(len(items) for items in by_user.values())
+    logger.info("Оброблено записів: %d.", total_records)
     for message in skipped:
         logger.warning("Пропущено некоректний %s", message)
     if skipped:
         logger.warning("Усього пропущено рядків: %d.", len(skipped))
 
-    by_user = group_by_user(records)
     off_hours: list[dict] = []
     if args.after_hours:
         off_hours = find_off_hours(by_user, prefixes)
@@ -386,7 +468,7 @@ def analyze(args: argparse.Namespace) -> int:
             "generated_at": datetime.now(timezone.utc).isoformat(
                 timespec="seconds"
             ),
-            "records_processed": len(records),
+            "records_processed": total_records,
             "rows_skipped": len(skipped),
             "users": len(by_user),
             "after_hours_check": args.after_hours,
