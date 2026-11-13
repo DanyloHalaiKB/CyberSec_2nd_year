@@ -19,6 +19,7 @@
   --modal-blur:    6px;   /* сила розмиття фону під модальним вікном */
   --text:          #1f1e1b;
   --text-muted:    #625f5b;
+  --heading:       #15130f;   /* заголовки й жирний текст */
   --surface:       #ffffff;
   --bg:            #f7f6f2;
   --border:        #e4e3d8;
@@ -78,7 +79,7 @@ a {
 }
 
 strong {
-  color: var(--accent);
+  color: var(--heading);
 }
 
 time {
@@ -127,7 +128,7 @@ time {
 
 .header__name {
   font-size: 2.25rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .header__role {
@@ -172,7 +173,7 @@ time {
   font-size: 1.05rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .card__subtitle {
@@ -239,7 +240,7 @@ time {
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--border);
   font-size: 1.3rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .block__lead {
@@ -489,7 +490,7 @@ a:focus-visible,
 
 .review__name {
   font-size: 0.95rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .review__email {
@@ -634,7 +635,7 @@ body.is-modal-open {
 
 .modal__title {
   margin-bottom: var(--space-1);
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .modal__text {
@@ -721,10 +722,11 @@ body.is-modal-open {
 /* ---------- 13. НІЧНА ТЕМА -------------- */
 /* Перевизначаємо лише токени — усі компоненти підхоплюють нові значення */
 body.dark-mode {
-  --accent:      #e8b25c;
-  --accent-soft: #2c261d;
+  --accent:      #4dc3e0;
+  --accent-soft: #16262d;
   --text:        #ece7df;
   --text-muted:  #ada79d;
+  --heading:     #f7f3ec;   /* заголовки й жирний текст */
   --surface:     #1d1a16;
   --bg:          #12100d;
   --border:      #3d372d;

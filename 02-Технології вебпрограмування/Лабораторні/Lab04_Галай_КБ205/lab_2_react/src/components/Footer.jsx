@@ -48,14 +48,14 @@ function Footer() {
     <footer className="bg-slate-900 p-6 text-sm text-slate-300 sm:px-10 dark:bg-black">
       <h2 className="mb-2 text-base font-semibold text-white">Контакти</h2>
       <p>
-        <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="mailto:danylo.galai@gmail.com">danylo.galai@gmail.com</a> ·{' '}
-        <a className="text-amber-300 underline-offset-4 hover:text-white hover:underline" href="tel:+380686812966">+380 (68) 681-29-66</a>
+        <a className="text-amber-300 dark:text-cyan-300 underline-offset-4 hover:text-white hover:underline" href="mailto:danylo.galai@gmail.com">danylo.galai@gmail.com</a> ·{' '}
+        <a className="text-amber-300 dark:text-cyan-300 underline-offset-4 hover:text-white hover:underline" href="tel:+380686812966">+380 (68) 681-29-66</a>
       </p>
       <p className="mt-2">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_CONTACT_EVENT))}
-          className="cursor-pointer rounded-full border border-amber-300 px-4 py-1 text-amber-300 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 hover:text-slate-900 hover:shadow-lg"
+          className="cursor-pointer rounded-full border border-amber-300 dark:border-cyan-300 px-4 py-1 text-amber-300 dark:text-cyan-300 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 dark:hover:bg-cyan-300 hover:text-slate-900 hover:shadow-lg"
         >
           Зворотний зв'язок
         </button>
@@ -76,7 +76,7 @@ function Footer() {
       </section>
 
       <p className="mt-3"><small className="text-slate-400">&copy; 2026 Danylo Halai. Лабораторна робота №4, НУ «Львівська політехніка».</small></p>
-      <p className="mt-2"><a className="font-medium text-amber-300 hover:text-white" href="#top">Нагору ↑</a></p>
+      <p className="mt-2"><a className="font-medium text-amber-300 dark:text-cyan-300 hover:text-white" href="#top">Нагору ↑</a></p>
     </footer>
   );
 }

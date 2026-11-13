@@ -9,7 +9,7 @@ const OPEN_CONTACT_EVENT = 'open-contact-modal'; // той самий рядок
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
 
 const inputClass =
-  'w-full rounded-md border border-slate-300 bg-white p-2 text-sm transition hover:border-amber-600 focus:border-amber-600 focus:outline-2 focus:outline-amber-600 dark:border-slate-600 dark:bg-slate-800';
+  'w-full rounded-md border border-slate-300 bg-white p-2 text-sm transition hover:border-amber-600 focus:border-amber-600 focus:outline-2 focus:outline-amber-600 dark:hover:border-cyan-400 dark:focus:border-cyan-400 dark:focus:outline-cyan-400 dark:border-slate-600 dark:bg-slate-800';
 
 function ContactForm() {
   const [isOpen, setIsOpen] = useState(false);
@@ -102,12 +102,12 @@ function ContactForm() {
           type="button"
           onClick={close}
           aria-label="Закрити"
-          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition duration-200 hover:rotate-90 hover:bg-amber-50 hover:text-amber-800 dark:hover:bg-slate-800"
+          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition duration-200 hover:rotate-90 hover:bg-amber-50 hover:text-amber-800 dark:hover:bg-slate-800 dark:hover:text-cyan-300"
         >
           &times;
         </button>
 
-        <h2 id="contact-title" className="text-xl font-semibold text-amber-900 dark:text-amber-300">
+        <h2 id="contact-title" className="text-xl font-semibold text-slate-900 dark:text-slate-50">
           Зворотний зв'язок
         </h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -137,7 +137,7 @@ function ContactForm() {
 
           <button
             type="submit"
-            className="rounded-md bg-amber-700 px-4 py-2 font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-amber-800 hover:shadow-lg active:translate-y-0 active:shadow-none dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-400"
+            className="rounded-md bg-amber-700 px-4 py-2 font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-amber-800 hover:shadow-lg active:translate-y-0 active:shadow-none dark:bg-cyan-500 dark:text-slate-900 dark:hover:bg-cyan-400"
           >
             Надіслати
           </button>

@@ -42,7 +42,7 @@ function Reviews() {
 
   return (
     <section id="reviews" className="scroll-mt-6">
-      <h2 className="mb-4 border-b-2 border-amber-200 pb-2 text-2xl font-bold text-amber-900 dark:border-amber-900/60 dark:text-amber-300">Відгуки попередніх роботодавців</h2>
+      <h2 className="mb-4 border-b-2 border-amber-200 pb-2 text-2xl font-bold text-slate-900 dark:border-cyan-900/60 dark:text-slate-50">Відгуки попередніх роботодавців</h2>
       <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
         Джерело: <code className="rounded bg-amber-50 px-1 dark:bg-slate-800">posts/{VARIANT}/comments</code>
       </p>
@@ -61,9 +61,9 @@ function Reviews() {
           {comments.map((comment, index) => (
             <article
               key={comment.id}
-              className="rounded-xl border border-t-4 border-slate-200 border-t-amber-600 bg-slate-50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800/60"
+              className="rounded-xl border border-t-4 border-slate-200 border-t-amber-600 dark:border-t-cyan-500 bg-slate-50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800/60"
             >
-              <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                 {index + 1}. {comment.name}
               </h3>
               <a
