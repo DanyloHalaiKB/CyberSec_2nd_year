@@ -1,0 +1,292 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Лабораторна №3, варіант 7. Скрипт 5: демонстрація роботи тригерів.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Запускати з ключем --force: команди, які тригер має відхилити, завершуються
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- помилкою 1644 (SQLSTATE 45000), решта виконується далі.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- ---- Тригер 1: заборона вилучення актуального документа ----------------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Стан до перевірки
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_id, form_number, is_actual FROM legal_document WHERE doc_id IN (2, 3)
+--------------
+
++--------+---------------+-----------+
+| doc_id | form_number   | is_actual |
++--------+---------------+-----------+
+|      2 | ПН-000201     |         1 |
+|      3 | ААД-000102    |         1 |
++--------+---------------+-----------+
+2 rows in set (0.01 sec)
+
+--------------
+-- Спроба вилучити АКТУАЛЬНИЙ документ -> ERROR 1644
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DELETE FROM legal_document WHERE doc_id = 2
+--------------
+
+ERROR 1644 (45000) at line 14: Заборонено вилучати актуальний документ: спочатку встановіть is_actual = 0
+--------------
+SELECT doc_id, form_number, is_actual FROM legal_document WHERE doc_id = 2
+--------------
+
++--------+-------------+-----------+
+| doc_id | form_number | is_actual |
++--------+-------------+-----------+
+|      2 | ПН-000201   |         1 |
++--------+-------------+-----------+
+1 row in set (0.00 sec)
+
+--------------
+-- Вилучення НЕАКТУАЛЬНОГО (тестового) документа дозволено
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO legal_document (doc_kind, form_number, participant_id, officer_id, article_id, drawn_dt, review_status)
+VALUES ('протокол', 'ТЕСТ-000001', 3, 1, 5, '2026-09-21 12:00:00', 'складено')
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SELECT doc_id, form_number, is_actual FROM legal_document WHERE form_number = 'ТЕСТ-000001'
+--------------
+
++--------+-----------------+-----------+
+| doc_id | form_number     | is_actual |
++--------+-----------------+-----------+
+|     14 | ТЕСТ-000001     |         1 |
++--------+-----------------+-----------+
+1 row in set (0.00 sec)
+
+--------------
+-- поки він актуальний (is_actual = 1) вилучити не вийде:
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DELETE FROM legal_document WHERE form_number = 'ТЕСТ-000001'
+--------------
+
+ERROR 1644 (45000) at line 22: Заборонено вилучати актуальний документ: спочатку встановіть is_actual = 0
+--------------
+-- переводимо в неактуальний і вилучаємо
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE legal_document SET is_actual = 0 WHERE form_number = 'ТЕСТ-000001'
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+DELETE FROM legal_document WHERE form_number = 'ТЕСТ-000001'
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SELECT doc_id, form_number FROM legal_document WHERE form_number = 'ТЕСТ-000001'
+--------------
+
+Empty set (0.00 sec)
+
+--------------
+-- ---- Тригер 2: подія в межах часу наряду ------------------------------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Наряд №1: 2026-09-20 08:00-20:00. Подія о 23:00 того ж дня -> ERROR 1644
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO incident (shift_id, basis_id, call_id, actual_type_id, event_dt, place, result_text)
+VALUES (1, 4, NULL, 2, '2026-09-20 23:00:00', 'м. Львів, вул. Тестова, 1', 'Подія поза часом наряду')
+--------------
+
+ERROR 1644 (45000) at line 30: Подія поза часом наряду: перевірте event_dt і shift_id
+--------------
+-- Подія о 12:00 у тому самому наряді проходить
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO incident (shift_id, basis_id, call_id, actual_type_id, event_dt, place, result_text)
+VALUES (1, 4, NULL, 2, '2026-09-20 12:00:00', 'м. Львів, вул. Тестова, 1', 'Тестова подія')
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SELECT incident_id, shift_id, event_dt, place FROM incident WHERE place LIKE '%Тестова%'
+--------------
+
++-------------+----------+---------------------+-------------------------------------------+
+| incident_id | shift_id | event_dt            | place                                     |
++-------------+----------+---------------------+-------------------------------------------+
+|          10 |        1 | 2026-09-20 12:00:00 | м. Львів, вул. Тестова, 1                 |
++-------------+----------+---------------------+-------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+-- прибираємо тестову подію
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DELETE FROM incident WHERE place LIKE '%Тестова%'
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+-- ---- Тригер 3: статус не можна «перестрибнути» ------------------------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Документ 9 (ААД-000106) має статус «складено» (номер 1). Спроба одразу «розглянуто»
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (номер 3) -> тригер залишає старе значення: Rows matched 1, Changed 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_id, form_number, review_status FROM legal_document WHERE doc_id = 9
+--------------
+
++--------+---------------+------------------+
+| doc_id | form_number   | review_status    |
++--------+---------------+------------------+
+|      9 | ААД-000106    | складено         |
++--------+---------------+------------------+
+1 row in set (0.00 sec)
+
+--------------
+UPDATE legal_document SET review_status = 'розглянуто' WHERE doc_id = 9
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+SELECT doc_id, form_number, review_status FROM legal_document WHERE doc_id = 9
+--------------
+
++--------+---------------+------------------+
+| doc_id | form_number   | review_status    |
++--------+---------------+------------------+
+|      9 | ААД-000106    | складено         |
++--------+---------------+------------------+
+1 row in set (0.00 sec)
+
+--------------
+-- Крок на один етап («на розгляді») дозволено
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE legal_document SET review_status = 'на розгляді' WHERE doc_id = 9
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT doc_id, form_number, review_status FROM legal_document WHERE doc_id = 9
+--------------
+
++--------+---------------+-----------------------+
+| doc_id | form_number   | review_status         |
++--------+---------------+-----------------------+
+|      9 | ААД-000106    | на розгляді           |
++--------+---------------+-----------------------+
+1 row in set (0.00 sec)
+
+--------------
+-- Повертаємо початковий стан
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE legal_document SET review_status = 'складено' WHERE doc_id = 9
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT doc_id, form_number, review_status FROM legal_document WHERE doc_id = 9
+--------------
+
++--------+---------------+------------------+
+| doc_id | form_number   | review_status    |
++--------+---------------+------------------+
+|      9 | ААД-000106    | складено         |
++--------+---------------+------------------+
+1 row in set (0.00 sec)
+
+Bye

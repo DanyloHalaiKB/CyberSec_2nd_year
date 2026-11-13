@@ -1,0 +1,2842 @@
+--------------
+-- Запуск скриптів Lab3 за один вхід у MySQL (шляхи відносні до папки Lab03)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Лабораторна №3, варіант 7. Скрипт 1: базова схема БД (копія схеми з Lab2 v3).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Окрема БД patrol_police_lab3, щоб не змінювати БД з Lab2 (patrol_police_v3).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Окрема база, щоб не зачепити попередні версії (patrol_police, patrol_police_v2)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP DATABASE IF EXISTS patrol_police_lab3
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.01 sec)
+
+--------------
+CREATE DATABASE patrol_police_lab3 CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+-- Порядок: спочатку батьківські таблиці, потім дочірні.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R1 і R2 посилаються одна на одну (патрульний -> штатний підрозділ,
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- підрозділ -> командир), тому R2 створюємо без FK командира, а FK
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- додаємо командою ALTER TABLE після створення R1.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- ===================== Організація служби =====================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R2. Підрозділ (8-12)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE unit (
+    unit_id       INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '8 ID_підрозділу (PK)',
+    unit_name     VARCHAR(100) NOT NULL COMMENT '9 Назва підрозділу (AK)',
+    unit_addr     VARCHAR(150) NOT NULL COMMENT '10 Адреса підрозділу',
+    duty_phone    VARCHAR(20)  NOT NULL COMMENT '11 Телефон чергової частини',
+    commander_id  INT UNSIGNED NULL     COMMENT '12 ID_командира (FK -> R1, рольове), може бути NULL',
+    PRIMARY KEY (unit_id),
+    UNIQUE KEY uq_unit_name (unit_name)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.08 sec)
+
+--------------
+-- R1. Патрульний (1-7)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE patrol_officer (
+    officer_id    INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '1 ID_патрульного (PK)',
+    badge_number  VARCHAR(12)  NOT NULL COMMENT '2 Номер жетона (AK)',
+    full_name     VARCHAR(100) NOT NULL COMMENT '3 ПІБ',
+    rank_name     VARCHAR(40)  NOT NULL COMMENT '4 Звання',
+    birth_date    DATE         NOT NULL COMMENT '5 Дата народження',
+    phone         VARCHAR(20)  NULL     COMMENT '6 Телефон',
+    unit_id       INT UNSIGNED NOT NULL COMMENT '7 ID_підрозділу штатний (FK -> R2, рольове)',
+    PRIMARY KEY (officer_id),
+    UNIQUE KEY uq_officer_badge (badge_number),
+    CONSTRAINT fk_officer_unit FOREIGN KEY (unit_id) REFERENCES unit (unit_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.08 sec)
+
+--------------
+ALTER TABLE unit
+    ADD CONSTRAINT fk_unit_commander FOREIGN KEY (commander_id)
+    REFERENCES patrol_officer (officer_id)
+--------------
+
+Query OK, 0 rows affected (0.21 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+-- R3. Модель ТЗ (13-16) — спільний довідник для службових і цивільних ТЗ
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE vehicle_model (
+    model_id      INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '13 ID_моделі (PK)',
+    brand         VARCHAR(40)  NOT NULL COMMENT '14 Марка (AK)',
+    model_name    VARCHAR(40)  NOT NULL COMMENT '15 Назва моделі (AK)',
+    vehicle_type  VARCHAR(30)  NOT NULL COMMENT '16 Тип ТЗ',
+    PRIMARY KEY (model_id),
+    UNIQUE KEY uq_vehicle_model (brand, model_name)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R4. Службовий автомобіль (17-21)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE police_car (
+    car_id        INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '17 ID_автомобіля (PK)',
+    plate_number  VARCHAR(12)  NOT NULL COMMENT '18 Державний номер (AK)',
+    model_id      INT UNSIGNED NOT NULL COMMENT '19 ID_моделі (FK -> R3)',
+    year_made     SMALLINT UNSIGNED NOT NULL COMMENT '20 Рік випуску',
+    unit_id       INT UNSIGNED NOT NULL COMMENT '21 ID_підрозділу закріплення (FK -> R2, рольове)',
+    PRIMARY KEY (car_id),
+    UNIQUE KEY uq_police_car_plate (plate_number),
+    CONSTRAINT chk_police_car_year CHECK (year_made BETWEEN 1990 AND 2100),
+    CONSTRAINT fk_police_car_model FOREIGN KEY (model_id) REFERENCES vehicle_model (model_id),
+    CONSTRAINT fk_police_car_unit  FOREIGN KEY (unit_id)  REFERENCES unit (unit_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R5. Наряд (22-27)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE shift (
+    shift_id    INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '22 ID_наряду (PK)',
+    car_id      INT UNSIGNED NOT NULL COMMENT '23 ID_автомобіля (FK -> R4)',
+    unit_id     INT UNSIGNED NOT NULL COMMENT '24 ID_підрозділу (FK -> R2)',
+    call_sign   VARCHAR(20)  NOT NULL COMMENT '25 Позивний',
+    start_dt    DATETIME     NOT NULL COMMENT '26 Початок',
+    end_dt      DATETIME     NOT NULL COMMENT '27 Кінець',
+    PRIMARY KEY (shift_id),
+    CONSTRAINT chk_shift_time CHECK (end_dt > start_dt),              -- обмеження (д)
+    CONSTRAINT fk_shift_car  FOREIGN KEY (car_id)  REFERENCES police_car (car_id),
+    CONSTRAINT fk_shift_unit FOREIGN KEY (unit_id) REFERENCES unit (unit_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R6. Склад наряду (28-31)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE shift_crew (
+    crew_id     INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '28 ID_складу (PK)',
+    shift_id    INT UNSIGNED NOT NULL COMMENT '29 ID_наряду (FK -> R5, AK)',
+    officer_id  INT UNSIGNED NOT NULL COMMENT '30 ID_патрульного (FK -> R1, AK)',
+    crew_role   ENUM('старший','молодший') NOT NULL COMMENT '31 Роль у наряді',
+    PRIMARY KEY (crew_id),
+    UNIQUE KEY uq_crew_shift_officer (shift_id, officer_id),
+    CONSTRAINT fk_crew_shift   FOREIGN KEY (shift_id)   REFERENCES shift (shift_id),
+    CONSTRAINT fk_crew_officer FOREIGN KEY (officer_id) REFERENCES patrol_officer (officer_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.05 sec)
+
+--------------
+-- ===================== Реагування на події =====================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R7. Тип події (32-34)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE event_type (
+    type_id      INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '32 ID_типу (PK)',
+    type_name    VARCHAR(80)  NOT NULL COMMENT '33 Назва типу (AK)',
+    description  VARCHAR(255) NULL     COMMENT '34 Опис типу',
+    PRIMARY KEY (type_id),
+    UNIQUE KEY uq_event_type_name (type_name)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R8. Виклик (35-40). call — зарезервоване слово, тому incident_call
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE incident_call (
+    call_id           INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '35 ID_виклику (PK)',
+    declared_type_id  INT UNSIGNED NOT NULL COMMENT '36 ID_типу заявлений (FK -> R7, рольове)',
+    received_dt       DATETIME     NOT NULL COMMENT '37 Дата і час надходження',
+    address           VARCHAR(150) NOT NULL COMMENT '38 Адреса виклику',
+    description       VARCHAR(255) NULL     COMMENT '39 Опис виклику',
+    caller_phone      VARCHAR(20)  NOT NULL COMMENT '40 Телефон заявника',
+    PRIMARY KEY (call_id),
+    CONSTRAINT fk_call_declared_type FOREIGN KEY (declared_type_id) REFERENCES event_type (type_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R9. Підстава реагування (41-43)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE response_basis (
+    basis_id           INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '41 ID_підстави (PK)',
+    basis_name         VARCHAR(80)  NOT NULL COMMENT '42 Назва підстави (AK)',
+    police_initiative  BOOLEAN      NOT NULL COMMENT '43 Ініціатива поліції (1 - так, 0 - ні)',
+    PRIMARY KEY (basis_id),
+    UNIQUE KEY uq_basis_name (basis_name)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R10. Подія (44-51). event — ключове слово MySQL, тому incident
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE incident (
+    incident_id     INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '44 ID_події (PK)',
+    shift_id        INT UNSIGNED NOT NULL COMMENT '45 ID_наряду (FK -> R5)',
+    basis_id        INT UNSIGNED NOT NULL COMMENT '46 ID_підстави (FK -> R9)',
+    call_id         INT UNSIGNED NULL     COMMENT '47 ID_виклику (FK -> R8), NULL для ініціативи поліції',
+    actual_type_id  INT UNSIGNED NOT NULL COMMENT '48 ID_типу фактичний (FK -> R7)',
+    event_dt        DATETIME     NOT NULL COMMENT '49 Дата і час події',
+    place           VARCHAR(150) NOT NULL COMMENT '50 Місце події',
+    result_text     VARCHAR(255) NULL     COMMENT '51 Опис і результат',
+    PRIMARY KEY (incident_id),
+    CONSTRAINT fk_incident_shift FOREIGN KEY (shift_id)       REFERENCES shift (shift_id),
+    CONSTRAINT fk_incident_basis FOREIGN KEY (basis_id)       REFERENCES response_basis (basis_id),
+    CONSTRAINT fk_incident_call  FOREIGN KEY (call_id)        REFERENCES incident_call (call_id),
+    CONSTRAINT fk_incident_type  FOREIGN KEY (actual_type_id) REFERENCES event_type (type_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.06 sec)
+
+--------------
+-- ===================== Учасники подій =====================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R11. Особа (52-59). Серія документа може бути NULL (ID-картка)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE person (
+    person_id       INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '52 ID_особи (PK)',
+    full_name       VARCHAR(100) NOT NULL COMMENT '53 ПІБ',
+    birth_date      DATE         NOT NULL COMMENT '54 Дата народження',
+    address         VARCHAR(150) NULL     COMMENT '55 Адреса проживання',
+    doc_type        ENUM('паспорт','ID-картка','закордонний паспорт') NOT NULL COMMENT '56 Тип документа (AK)',
+    doc_series      VARCHAR(5)   NULL     COMMENT '57 Серія документа (AK)',
+    doc_number      VARCHAR(9)   NOT NULL COMMENT '58 Номер документа (AK)',
+    driver_license  VARCHAR(12)  NULL     COMMENT '59 Номер посвідчення водія (NULL, якщо немає)',
+    PRIMARY KEY (person_id),
+    UNIQUE KEY uq_person_doc (doc_type, doc_series, doc_number)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R12. Транспортний засіб учасника (60-64)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE vehicle (
+    vehicle_id    INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '60 ID_ТЗ (PK)',
+    plate_number  VARCHAR(12)  NOT NULL COMMENT '61 Державний номер ТЗ (AK)',
+    model_id      INT UNSIGNED NOT NULL COMMENT '62 ID_моделі (FK -> R3, рольове)',
+    year_made     SMALLINT UNSIGNED NOT NULL COMMENT '63 Рік випуску ТЗ',
+    color         VARCHAR(30)  NOT NULL COMMENT '64 Колір',
+    PRIMARY KEY (vehicle_id),
+    UNIQUE KEY uq_vehicle_plate (plate_number),
+    CONSTRAINT chk_vehicle_year CHECK (year_made BETWEEN 1950 AND 2100),
+    CONSTRAINT fk_vehicle_model FOREIGN KEY (model_id) REFERENCES vehicle_model (model_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R13. Учасник події (65-70): зв'язок N:M "подія - особа" з роллю
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE participant (
+    participant_id    INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '65 ID_учасника (PK)',
+    incident_id       INT UNSIGNED NOT NULL COMMENT '66 ID_події (FK -> R10, AK)',
+    person_id         INT UNSIGNED NOT NULL COMMENT '67 ID_особи (FK -> R11, AK)',
+    vehicle_id        INT UNSIGNED NULL     COMMENT '68 ID_ТЗ (FK -> R12), NULL для пішохода/свідка',
+    participant_role  ENUM('водій','пасажир','пішохід','велосипедист','потерпілий','свідок','порушник')
+                      NOT NULL COMMENT '69 Роль у події',
+    explanation       VARCHAR(255) NULL     COMMENT '70 Пояснення',
+    PRIMARY KEY (participant_id),
+    UNIQUE KEY uq_participant (incident_id, person_id),             -- обмеження (д)
+    CONSTRAINT fk_participant_incident FOREIGN KEY (incident_id) REFERENCES incident (incident_id),
+    CONSTRAINT fk_participant_person   FOREIGN KEY (person_id)   REFERENCES person (person_id),
+    CONSTRAINT fk_participant_vehicle  FOREIGN KEY (vehicle_id)  REFERENCES vehicle (vehicle_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.05 sec)
+
+--------------
+-- ===================== Правопорушення і стягнення =====================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R14. Стаття (71-76): ключ — трійка (кодекс, номер, частина).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Для статей без частин частина = '—'.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE article (
+    article_id      INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '71 ID_статті (PK)',
+    code            ENUM('КУпАП','ККУ') NOT NULL COMMENT '72 Кодекс (AK)',
+    article_number  VARCHAR(10)  NOT NULL COMMENT '73 Номер статті (AK)',
+    part            VARCHAR(5)   NOT NULL COMMENT '74 Частина (AK)',
+    article_title   VARCHAR(200) NOT NULL COMMENT '75 Назва статті',
+    jurisdiction    ENUM('поліція','суд') NOT NULL COMMENT '76 Підвідомчість',
+    PRIMARY KEY (article_id),
+    UNIQUE KEY uq_article (code, article_number, part)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R15. Вид стягнення (77-79)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE penalty_type (
+    penalty_type_id  INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '77 ID_виду (PK)',
+    penalty_name     VARCHAR(60)  NOT NULL COMMENT '78 Назва виду (AK)',
+    size_unit        VARCHAR(20)  NOT NULL COMMENT '79 Одиниця розміру',
+    PRIMARY KEY (penalty_type_id),
+    UNIQUE KEY uq_penalty_name (penalty_name)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R16. Санкція статті (80-85)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE sanction (
+    sanction_id      INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '80 ID_санкції (PK)',
+    article_id       INT UNSIGNED NOT NULL COMMENT '81 ID_статті (FK -> R14, AK)',
+    penalty_type_id  INT UNSIGNED NOT NULL COMMENT '82 ID_виду (FK -> R15, AK)',
+    min_size         DECIMAL(10,2) NOT NULL COMMENT '83 Мінімальний розмір',
+    max_size         DECIMAL(10,2) NOT NULL COMMENT '84 Максимальний розмір',
+    sanction_kind    ENUM('основне','додаткове') NOT NULL COMMENT '85 Основне/додаткове',
+    PRIMARY KEY (sanction_id),
+    UNIQUE KEY uq_sanction (article_id, penalty_type_id),
+    CONSTRAINT chk_sanction_size CHECK (min_size >= 0 AND min_size <= max_size),
+    CONSTRAINT fk_sanction_article FOREIGN KEY (article_id)      REFERENCES article (article_id),
+    CONSTRAINT fk_sanction_type    FOREIGN KEY (penalty_type_id) REFERENCES penalty_type (penalty_type_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- R17. Протокол / постанова (86-93): один документ на одного учасника за однією статтею
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE legal_document (
+    doc_id          INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '86 ID_документа (PK)',
+    doc_kind        ENUM('протокол','постанова') NOT NULL COMMENT '87 Вид документа',
+    form_number     VARCHAR(16)  NOT NULL COMMENT '88 Серія і номер бланка (AK)',
+    participant_id  INT UNSIGNED NOT NULL COMMENT '89 ID_учасника (FK -> R13)',
+    officer_id      INT UNSIGNED NOT NULL COMMENT '90 ID_патрульного, що склав (FK -> R1)',
+    article_id      INT UNSIGNED NOT NULL COMMENT '91 ID_статті (FK -> R14)',
+    drawn_dt        DATETIME     NOT NULL COMMENT '92 Дата і час складання',
+    review_status   ENUM('складено','на розгляді','розглянуто','оскаржено')
+                    NOT NULL DEFAULT 'складено' COMMENT '93 Статус розгляду',
+    PRIMARY KEY (doc_id),
+    UNIQUE KEY uq_document_form (form_number),
+    CONSTRAINT fk_document_participant FOREIGN KEY (participant_id) REFERENCES participant (participant_id),
+    CONSTRAINT fk_document_officer     FOREIGN KEY (officer_id)     REFERENCES patrol_officer (officer_id),
+    CONSTRAINT fk_document_article     FOREIGN KEY (article_id)     REFERENCES article (article_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.06 sec)
+
+--------------
+-- R18. Призначене стягнення (94-100)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE imposed_penalty (
+    imposed_id        INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '94 ID_призначення (PK)',
+    doc_id            INT UNSIGNED NOT NULL COMMENT '95 ID_документа (FK -> R17, AK)',
+    penalty_type_id   INT UNSIGNED NOT NULL COMMENT '96 ID_виду (FK -> R15, AK)',
+    penalty_size      DECIMAL(10,2) NULL    COMMENT '97 Розмір (NULL для зауваження/попередження)',
+    imposed_by        ENUM('поліція','суд') NOT NULL COMMENT '98 Ким призначено',
+    decision_date     DATE         NOT NULL COMMENT '99 Дата рішення',
+    execution_status  ENUM('очікує виконання','виконано','не виконано') NOT NULL COMMENT '100 Стан виконання',
+    PRIMARY KEY (imposed_id),
+    UNIQUE KEY uq_imposed (doc_id, penalty_type_id),
+    CONSTRAINT chk_imposed_size CHECK (penalty_size IS NULL OR penalty_size >= 0),
+    CONSTRAINT fk_imposed_doc  FOREIGN KEY (doc_id)          REFERENCES legal_document (doc_id),
+    CONSTRAINT fk_imposed_type FOREIGN KEY (penalty_type_id) REFERENCES penalty_type (penalty_type_id)
+) ENGINE=InnoDB
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Лабораторна №3, варіант 7. Скрипт 2: початкові тестові дані (копія з Lab2 v3).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- ---------- Організація служби ----------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R2. Підрозділи (командири поки NULL)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO unit (unit_name, unit_addr, duty_phone) VALUES
+('Батальйон патрульної поліції м. Львів',  'м. Львів, вул. Городоцька, 100',         '+380322000101'),
+('Рота патрульної поліції м. Дрогобич',    'м. Дрогобич, вул. Січових Стрільців, 5', '+380324400102'),
+('Рота патрульної поліції м. Стрий',       'м. Стрий, вул. Незалежності, 12',        '+380324500103'),
+('Рота патрульної поліції м. Червоноград', 'м. Червоноград, вул. Виговського, 8',    '+380325700104'),
+('Взвод патрульної поліції м. Самбір',     'м. Самбір, вул. Мазепи, 3',              '+380323600105')
+--------------
+
+Query OK, 5 rows affected (0.01 sec)
+Records: 5  Duplicates: 0  Warnings: 0
+
+--------------
+-- R1. Патрульні
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO patrol_officer (badge_number, full_name, rank_name, birth_date, phone, unit_id) VALUES
+('LV-1001', 'Коваленко Андрій Петрович',   'капітан поліції',            '1990-04-12', '+380671110001', 1),
+('LV-1002', 'Мельник Ірина Олегівна',      'лейтенант поліції',          '1995-09-23', '+380671110002', 1),
+('DR-2001', 'Шевчук Тарас Іванович',       'старший лейтенант поліції',  '1992-01-30', '+380671110003', 2),
+('ST-3001', 'Бондаренко Оксана Василівна', 'сержант поліції',            '1998-06-05', '+380671110004', 3),
+('CH-4001', 'Кравчук Роман Михайлович',    'молодший лейтенант поліції', '1997-11-17', '+380671110005', 4),
+('SM-5001', 'Пономаренко Юрій Степанович', 'старший сержант поліції',    '1993-03-08', NULL,            5),
+('LV-1003', 'Гнатів Марія Романівна',      'лейтенант поліції',          '1996-12-02', '+380671110007', 1),
+('DR-2002', 'Левицький Богдан Орестович',  'майор поліції',              '1985-07-21', '+380671110008', 2)
+--------------
+
+Query OK, 8 rows affected (0.01 sec)
+Records: 8  Duplicates: 0  Warnings: 0
+
+--------------
+-- Командири підрозділів (зворотне посилання R2 -> R1); підрозділ №5 без командира
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE unit SET commander_id = 1 WHERE unit_id = 1
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+UPDATE unit SET commander_id = 8 WHERE unit_id = 2
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+UPDATE unit SET commander_id = 4 WHERE unit_id = 3
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+UPDATE unit SET commander_id = 5 WHERE unit_id = 4
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+-- R3. Моделі ТЗ (і службових, і цивільних)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO vehicle_model (brand, model_name, vehicle_type) VALUES
+('Toyota',     'Prius',     'легковий'),
+('Renault',    'Duster',    'позашляховик'),
+('Hyundai',    'Tucson',    'позашляховик'),
+('Škoda',      'Octavia',   'легковий'),
+('Mitsubishi', 'Outlander', 'позашляховик'),
+('Volkswagen', 'Golf',      'легковий'),
+('Daewoo',     'Lanos',     'легковий'),
+('Toyota',     'Camry',     'легковий'),
+('Yamaha',     'MT-07',     'мотоцикл')
+--------------
+
+Query OK, 9 rows affected (0.01 sec)
+Records: 9  Duplicates: 0  Warnings: 0
+
+--------------
+-- R4. Службові автомобілі
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO police_car (plate_number, model_id, year_made, unit_id) VALUES
+('BC1001AA', 1, 2020, 1),
+('BC1002AA', 1, 2021, 1),
+('BC2003BB', 2, 2019, 2),
+('BC3004CC', 3, 2022, 3),
+('BC4005DD', 4, 2018, 4),
+('BC5006EE', 5, 2021, 5),
+('BC2007BB', 2, 2023, 2)
+--------------
+
+Query OK, 7 rows affected (0.01 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+--------------
+-- R5. Наряди (наряд №2 переходить через північ)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO shift (car_id, unit_id, call_sign, start_dt, end_dt) VALUES
+(1, 1, 'Каштан-11', '2026-09-20 08:00:00', '2026-09-20 20:00:00'),
+(2, 1, 'Каштан-12', '2026-09-20 20:00:00', '2026-09-21 08:00:00'),
+(3, 2, 'Явір-21',   '2026-09-21 08:00:00', '2026-09-21 20:00:00'),
+(4, 3, 'Ясен-31',   '2026-09-22 09:00:00', '2026-09-22 21:00:00'),
+(5, 4, 'Граб-41',   '2026-09-23 08:00:00', '2026-09-23 20:00:00'),
+(6, 5, 'Дуб-51',    '2026-09-24 10:00:00', '2026-09-24 22:00:00'),
+(1, 1, 'Каштан-11', '2026-09-25 08:00:00', '2026-09-25 20:00:00')
+--------------
+
+Query OK, 7 rows affected (0.01 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+--------------
+-- R6. Склад нарядів: у кожному рівно один "старший".
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Наряд №4 (Стрий) посилено патрульним із Самбора (штатний підрозділ 5).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO shift_crew (shift_id, officer_id, crew_role) VALUES
+(1, 1, 'старший'), (1, 2, 'молодший'),
+(2, 7, 'старший'),
+(3, 8, 'старший'), (3, 3, 'молодший'),
+(4, 4, 'старший'), (4, 6, 'молодший'),
+(5, 5, 'старший'),
+(6, 6, 'старший'),
+(7, 1, 'старший'), (7, 7, 'молодший')
+--------------
+
+Query OK, 11 rows affected (0.01 sec)
+Records: 11  Duplicates: 0  Warnings: 0
+
+--------------
+-- ---------- Реагування на події ----------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R7. Типи подій
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO event_type (type_name, description) VALUES
+('ДТП',                              'Дорожньо-транспортна пригода'),
+('Порушення ПДР',                    'Порушення правил дорожнього руху, виявлене нарядом'),
+('Керування у стані сп''яніння',     'Ознаки алкогольного чи іншого сп''яніння водія'),
+('Порушення громадського порядку',   'Хуліганство, розпивання алкоголю в громадських місцях'),
+('Бійка',                            'Повідомлення про бійку'),
+('Домашнє насильство',               'Повідомлення про насильство в сім''ї'),
+('Крадіжка',                         'Повідомлення про викрадення майна')
+--------------
+
+Query OK, 7 rows affected (0.01 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+--------------
+-- R9. Підстави реагування
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO response_basis (basis_name, police_initiative) VALUES
+('Виклик на лінію 102',              FALSE),
+('Звернення громадянина на місці',   FALSE),
+('Візуальне виявлення порушення',    TRUE),
+('Вимірювання швидкості приладом',   TRUE),
+('Зупинка для перевірки документів', TRUE),
+('Ознаки сп''яніння водія',          TRUE)
+--------------
+
+Query OK, 6 rows affected (0.01 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+--------------
+-- R8. Виклики (виклик №2: заявлено "бійку", на місці встановлено ДТП;
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- виклик №5 ще не відпрацьовано — події для нього немає)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO incident_call (declared_type_id, received_dt, address, description, caller_phone) VALUES
+(1, '2026-09-20 09:31:00', 'м. Львів, вул. Городоцька / вул. Стрийська', 'Зіткнення двох автомобілів',          '+380501230001'),
+(5, '2026-09-20 22:35:00', 'м. Львів, вул. Кульпарківська, 60',          'Двоє чоловіків б''ються на дорозі',   '+380501230002'),
+(4, '2026-09-21 19:10:00', 'м. Дрогобич, вул. Івана Франка, 14',          'Нецензурна лайка, сварка біля кафе',  '+380501230003'),
+(6, '2026-09-23 19:25:00', 'м. Червоноград, вул. Липова, 15',             'Сусіди чують крики й удари',          '+380501230004'),
+(7, '2026-09-25 07:15:00', 'м. Львів, вул. Зелена, 50',                   'Розбито скло автомобіля, викрадено сумку', '+380501230005'),
+(1, '2026-09-24 12:02:00', 'м. Самбір, вул. Мазепи, 20',                  'Наїзд на припаркований автомобіль',   '+380501230006')
+--------------
+
+Query OK, 6 rows affected (0.01 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+--------------
+-- R10. Події. call_id заповнено лише для підстави "Виклик на лінію 102"
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO incident (shift_id, basis_id, call_id, actual_type_id, event_dt, place, result_text) VALUES
+(1, 1, 1,    1, '2026-09-20 09:44:00', 'м. Львів, вул. Городоцька / вул. Стрийська', 'Зіткнення двох легкових авто без постраждалих; складено протокол'),
+(1, 4, NULL, 2, '2026-09-20 14:10:00', 'м. Львів, просп. Червоної Калини',            'Перевищення швидкості мотоциклом; винесено постанову'),
+(2, 1, 2,    1, '2026-09-20 22:49:00', 'м. Львів, вул. Кульпарківська, 60',           'Конфлікт водіїв після зіткнення; встановлено ДТП'),
+(2, 3, NULL, 3, '2026-09-21 01:20:00', 'м. Львів, вул. Наукова, 7',                    'Зупинено авто з непрацюючим ліхтарем; у водія ознаки сп''яніння'),
+(3, 1, 3,    4, '2026-09-21 19:27:00', 'м. Дрогобич, вул. Івана Франка, 14',          'Дрібне хуліганство; складено протокол'),
+(4, 2, NULL, 4, '2026-09-22 18:50:00', 'м. Стрий, парк Міцкевича',                    'Розпивання алкоголю в парку; винесено постанову'),
+(5, 1, 4,    6, '2026-09-23 19:41:00', 'м. Червоноград, вул. Липова, 15',             'Домашнє насильство; складено протокол'),
+(6, 1, 6,    1, '2026-09-24 12:16:00', 'м. Самбір, вул. Мазепи, 20',                  'Наїзд на припаркований автомобіль; складено протокол'),
+(7, 5, NULL, 2, '2026-09-25 10:30:00', 'м. Львів, вул. Стрийська, 120',               'Водій без посвідчення при собі; усне зауваження')
+--------------
+
+Query OK, 9 rows affected (0.01 sec)
+Records: 9  Duplicates: 0  Warnings: 0
+
+--------------
+-- ---------- Учасники подій ----------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R11. Особи (ID-картка — без серії; посвідчення водія може бути відсутнє)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO person (full_name, birth_date, address, doc_type, doc_series, doc_number, driver_license) VALUES
+('Литвин Олег Богданович',      '1985-02-14', 'м. Львів, вул. Личаківська, 45, кв. 12', 'паспорт',   'КС', '123456',    'ВХА123456'),
+('Сидоренко Вікторія Ігорівна', '1991-07-19', 'м. Львів, просп. Свободи, 8, кв. 3',     'ID-картка', NULL, '001234567', 'ВХВ234567'),
+('Захарчук Михайло Юрійович',   '1979-11-03', 'м. Дрогобич, вул. Франка, 21',           'паспорт',   'НК', '345678',    NULL),
+('Панчишин Денис Романович',    '2001-05-27', 'м. Стрий, вул. Шевченка, 7, кв. 9',      'ID-картка', NULL, '002345678', 'ВХС345678'),
+('Гуменюк Наталія Петрівна',    '1988-09-09', 'м. Червоноград, вул. Липова, 15',        'паспорт',   'МН', '567890',    NULL),
+('Ткачук Ігор Васильович',      '1994-12-25', 'м. Самбір, вул. Січова, 2, кв. 1',       'ID-картка', NULL, '003456789', 'ВХЕ456789'),
+('Мороз Андрій Сергійович',     '1999-03-15', 'м. Львів, вул. Шевченка, 300',           'ID-картка', NULL, '004567890', 'ВХК567890'),
+('Кузьмич Олена Тарасівна',     '1975-08-30', 'м. Львів, вул. Пасічна, 77, кв. 40',     'паспорт',   'ЕЕ', '678901',    NULL),
+('Гуменюк Василь Іванович',     '1986-01-11', 'м. Червоноград, вул. Липова, 15',        'ID-картка', NULL, '005678901', NULL),
+('Савчук Роман Ігорович',       '2003-10-02', 'м. Стрий, вул. Валова, 5',               'ID-картка', NULL, '006789012', NULL)
+--------------
+
+Query OK, 10 rows affected (0.01 sec)
+Records: 10  Duplicates: 0  Warnings: 0
+
+--------------
+-- R12. Транспортні засоби учасників (окремо від службових авто)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO vehicle (plate_number, model_id, year_made, color) VALUES
+('BC7777AB', 6, 2015, 'сірий'),
+('BC1234CE', 7, 2008, 'білий'),
+('AA5555KM', 4, 2019, 'чорний'),
+('BC9090HH', 8, 2020, 'синій'),
+('BC3131KA', 9, 2021, 'червоний'),
+('BC4545AM', 2, 2017, 'зелений'),
+('BC6060BB', 6, 2012, 'білий')
+--------------
+
+Query OK, 7 rows affected (0.01 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+--------------
+-- R13. Учасники подій. Одна особа може бути учасником різних подій
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (Литвин - у подіях 1 і 3, Кузьмич - у подіях 1, 5 і 9) у різних ролях.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO participant (incident_id, person_id, vehicle_id, participant_role, explanation) VALUES
+(1, 1, 1,    'водій',     'Не надав переваги в русі'),
+(1, 2, 2,    'водій',     'Рухалася на зелений сигнал'),
+(1, 8, NULL, 'свідок',    'Бачила зіткнення з тротуару'),
+(2, 7, 5,    'водій',     'Перевищив швидкість на 30 км/год'),
+(3, 4, 3,    'водій',     'Перестроювався без сигналу повороту'),
+(3, 1, 1,    'водій',     'Отримав пошкодження заднього бампера'),
+(4, 6, 4,    'водій',     'Пояснень не надав'),
+(5, 3, NULL, 'порушник',  'Визнав, що лаявся'),
+(5, 8, NULL, 'свідок',    'Працівниця кафе'),
+(6, 10, NULL,'порушник',  'Розпивав пиво на лавці'),
+(7, 9, NULL, 'порушник',  'Заперечує'),
+(7, 5, NULL, 'потерпілий','Має синці на руках'),
+(8, 2, 6,    'водій',     'Здавала назад і зачепила припарковане авто'),
+(9, 8, 7,    'водій',     'Забула посвідчення вдома')
+--------------
+
+Query OK, 14 rows affected (0.01 sec)
+Records: 14  Duplicates: 0  Warnings: 0
+
+--------------
+-- ---------- Правопорушення і стягнення ----------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- R14. Статті (частина '—' означає, що стаття не поділена на частини)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO article (code, article_number, part, article_title, jurisdiction) VALUES
+('КУпАП', '122',   '1', 'Перевищення встановлених обмежень швидкості руху',                  'поліція'),
+('КУпАП', '124',   '—', 'Порушення правил дорожнього руху, що спричинило пошкодження ТЗ',    'суд'),
+('КУпАП', '130',   '1', 'Керування транспортним засобом у стані сп''яніння',                 'суд'),
+('КУпАП', '121',   '1', 'Керування ТЗ з технічними несправностями (зовнішні світлові прилади)','поліція'),
+('КУпАП', '126',   '1', 'Керування ТЗ особою, яка не має при собі посвідчення водія',        'поліція'),
+('КУпАП', '173',   '—', 'Дрібне хуліганство',                                                'суд'),
+('КУпАП', '178',   '1', 'Розпивання алкогольних напоїв у громадських місцях',                'поліція'),
+('КУпАП', '173-2', '1', 'Вчинення домашнього насильства',                                    'суд')
+--------------
+
+Query OK, 8 rows affected (0.01 sec)
+Records: 8  Duplicates: 0  Warnings: 0
+
+--------------
+-- R15. Види стягнень
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO penalty_type (penalty_name, size_unit) VALUES
+('Усне зауваження',                            'без розміру'),
+('Попередження',                               'без розміру'),
+('Штраф',                                      'грн'),
+('Позбавлення права керування ТЗ',             'місяці'),
+('Громадські роботи',                          'години'),
+('Адміністративний арешт',                     'доби')
+--------------
+
+Query OK, 6 rows affected (0.01 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+--------------
+-- R16. Санкції статей (умовні розміри; для попередження межі 0-0)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO sanction (article_id, penalty_type_id, min_size, max_size, sanction_kind) VALUES
+(1, 3,   340.00,   340.00, 'основне'),
+(2, 3,   850.00,   850.00, 'основне'),
+(3, 3, 17000.00, 17000.00, 'основне'),
+(3, 4,    12.00,    12.00, 'додаткове'),
+(4, 2,     0.00,     0.00, 'основне'),
+(4, 3,   340.00,   340.00, 'основне'),
+(5, 3,   425.00,   425.00, 'основне'),
+(6, 3,    51.00,   119.00, 'основне'),
+(6, 5,    40.00,    60.00, 'основне'),
+(6, 6,     1.00,    15.00, 'основне'),
+(7, 2,     0.00,     0.00, 'основне'),
+(7, 3,    17.00,    34.00, 'основне'),
+(8, 3,   170.00,   340.00, 'основне'),
+(8, 5,    30.00,    40.00, 'основне'),
+(8, 6,     1.00,    10.00, 'основне')
+--------------
+
+Query OK, 15 rows affected (0.01 sec)
+Records: 15  Duplicates: 0  Warnings: 0
+
+--------------
+-- R17. Документи. Постанова — лише за статтями з підвідомчістю "поліція";
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- для події №4 на одного учасника складено два документи.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO legal_document (doc_kind, form_number, participant_id, officer_id, article_id, drawn_dt, review_status) VALUES
+('протокол',  'ААД-000101', 1,  1, 2, '2026-09-20 10:05:00', 'на розгляді'),
+('постанова', 'ПН-000201',  4,  2, 1, '2026-09-20 14:25:00', 'розглянуто'),
+('протокол',  'ААД-000102', 5,  7, 2, '2026-09-20 23:20:00', 'на розгляді'),
+('постанова', 'ПН-000202',  7,  7, 4, '2026-09-21 01:40:00', 'розглянуто'),
+('протокол',  'ААД-000103', 7,  7, 3, '2026-09-21 02:10:00', 'розглянуто'),
+('протокол',  'ААД-000104', 8,  3, 6, '2026-09-21 20:00:00', 'розглянуто'),
+('постанова', 'ПН-000203',  10, 6, 7, '2026-09-22 19:10:00', 'розглянуто'),
+('протокол',  'ААД-000105', 11, 5, 8, '2026-09-23 21:10:00', 'на розгляді'),
+('протокол',  'ААД-000106', 13, 6, 2, '2026-09-24 12:50:00', 'складено'),
+('постанова', 'ПН-000204',  14, 1, 5, '2026-09-25 10:45:00', 'розглянуто')
+--------------
+
+Query OK, 10 rows affected (0.01 sec)
+Records: 10  Duplicates: 0  Warnings: 0
+
+--------------
+-- R18. Призначені стягнення. Документ №5 (суд): штраф + позбавлення права
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- керування (основне і додаткове); документ №10: усне зауваження (ст. 22 КУпАП).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO imposed_penalty (doc_id, penalty_type_id, penalty_size, imposed_by, decision_date, execution_status) VALUES
+(2,  3,   340.00, 'поліція', '2026-09-20', 'виконано'),
+(4,  2,     NULL, 'поліція', '2026-09-21', 'виконано'),
+(5,  3, 17000.00, 'суд',     '2026-10-05', 'очікує виконання'),
+(5,  4,    12.00, 'суд',     '2026-10-05', 'очікує виконання'),
+(6,  3,    85.00, 'суд',     '2026-09-29', 'виконано'),
+(7,  2,     NULL, 'поліція', '2026-09-22', 'виконано'),
+(10, 1,     NULL, 'поліція', '2026-09-25', 'виконано')
+--------------
+
+Query OK, 7 rows affected (0.01 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+--------------
+-- Контроль кількості рядків
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT 'unit' AS tbl, COUNT(*) AS rows_cnt FROM unit
+UNION ALL SELECT 'patrol_officer',  COUNT(*) FROM patrol_officer
+UNION ALL SELECT 'vehicle_model',   COUNT(*) FROM vehicle_model
+UNION ALL SELECT 'police_car',      COUNT(*) FROM police_car
+UNION ALL SELECT 'shift',           COUNT(*) FROM shift
+UNION ALL SELECT 'shift_crew',      COUNT(*) FROM shift_crew
+UNION ALL SELECT 'event_type',      COUNT(*) FROM event_type
+UNION ALL SELECT 'incident_call',   COUNT(*) FROM incident_call
+UNION ALL SELECT 'response_basis',  COUNT(*) FROM response_basis
+UNION ALL SELECT 'incident',        COUNT(*) FROM incident
+UNION ALL SELECT 'person',          COUNT(*) FROM person
+UNION ALL SELECT 'vehicle',         COUNT(*) FROM vehicle
+UNION ALL SELECT 'participant',     COUNT(*) FROM participant
+UNION ALL SELECT 'article',         COUNT(*) FROM article
+UNION ALL SELECT 'penalty_type',    COUNT(*) FROM penalty_type
+UNION ALL SELECT 'sanction',        COUNT(*) FROM sanction
+UNION ALL SELECT 'legal_document',  COUNT(*) FROM legal_document
+UNION ALL SELECT 'imposed_penalty', COUNT(*) FROM imposed_penalty
+--------------
+
++-----------------+----------+
+| tbl             | rows_cnt |
++-----------------+----------+
+| unit            |        5 |
+| patrol_officer  |        8 |
+| vehicle_model   |        9 |
+| police_car      |        7 |
+| shift           |        7 |
+| shift_crew      |       11 |
+| event_type      |        7 |
+| incident_call   |        6 |
+| response_basis  |        6 |
+| incident        |        9 |
+| person          |       10 |
+| vehicle         |        7 |
+| participant     |       14 |
+| article         |        8 |
+| penalty_type    |        6 |
+| sanction        |       15 |
+| legal_document  |       10 |
+| imposed_penalty |        7 |
++-----------------+----------+
+18 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Лабораторна №3, варіант 7. Скрипт 3: завдання 1-9 методички
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (групування, HAVING, сортування, з'єднання, ALTER TABLE, VIEW).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Предметна область: управління патрульної поліції в області.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Основна таблиця для завдань: legal_document (протокол / постанова),
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- пов'язані таблиці: participant, person, incident, article, patrol_officer,
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- imposed_penalty, penalty_type.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Запускати після 01_base_schema.sql і 02_base_data.sql.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- ---------------------------------------------------------------------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Початкові дані: вміст таблиць, з якими працюємо (для звіту)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- ---------------------------------------------------------------------
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT * FROM legal_document
+--------------
+
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+| doc_id | doc_kind           | form_number   | participant_id | officer_id | article_id | drawn_dt            | review_status         |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+|      1 | протокол           | ААД-000101    |              1 |          1 |          2 | 2026-09-20 10:05:00 | на розгляді           |
+|      2 | постанова          | ПН-000201     |              4 |          2 |          1 | 2026-09-20 14:25:00 | розглянуто            |
+|      3 | протокол           | ААД-000102    |              5 |          7 |          2 | 2026-09-20 23:20:00 | на розгляді           |
+|      4 | постанова          | ПН-000202     |              7 |          7 |          4 | 2026-09-21 01:40:00 | розглянуто            |
+|      5 | протокол           | ААД-000103    |              7 |          7 |          3 | 2026-09-21 02:10:00 | розглянуто            |
+|      6 | протокол           | ААД-000104    |              8 |          3 |          6 | 2026-09-21 20:00:00 | розглянуто            |
+|      7 | постанова          | ПН-000203     |             10 |          6 |          7 | 2026-09-22 19:10:00 | розглянуто            |
+|      8 | протокол           | ААД-000105    |             11 |          5 |          8 | 2026-09-23 21:10:00 | на розгляді           |
+|      9 | протокол           | ААД-000106    |             13 |          6 |          2 | 2026-09-24 12:50:00 | складено              |
+|     10 | постанова          | ПН-000204     |             14 |          1 |          5 | 2026-09-25 10:45:00 | розглянуто            |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+10 rows in set (0.00 sec)
+
+--------------
+SELECT * FROM article
+--------------
+
++------------+------------+----------------+------+---------------------------------------------------------------------------------------------------------------------------------+----------------+
+| article_id | code       | article_number | part | article_title                                                                                                                   | jurisdiction   |
++------------+------------+----------------+------+---------------------------------------------------------------------------------------------------------------------------------+----------------+
+|          1 | КУпАП      | 122            | 1    | Перевищення встановлених обмежень швидкості руху                                                                                | поліція        |
+|          2 | КУпАП      | 124            | —    | Порушення правил дорожнього руху, що спричинило пошкодження ТЗ                                                                  | суд            |
+|          3 | КУпАП      | 130            | 1    | Керування транспортним засобом у стані сп'яніння                                                                                | суд            |
+|          4 | КУпАП      | 121            | 1    | Керування ТЗ з технічними несправностями (зовнішні світлові прилади)                                                            | поліція        |
+|          5 | КУпАП      | 126            | 1    | Керування ТЗ особою, яка не має при собі посвідчення водія                                                                      | поліція        |
+|          6 | КУпАП      | 173            | —    | Дрібне хуліганство                                                                                                              | суд            |
+|          7 | КУпАП      | 178            | 1    | Розпивання алкогольних напоїв у громадських місцях                                                                              | поліція        |
+|          8 | КУпАП      | 173-2          | 1    | Вчинення домашнього насильства                                                                                                  | суд            |
++------------+------------+----------------+------+---------------------------------------------------------------------------------------------------------------------------------+----------------+
+8 rows in set (0.00 sec)
+
+--------------
+SELECT * FROM imposed_penalty
+--------------
+
++------------+--------+-----------------+--------------+----------------+---------------+---------------------------------+
+| imposed_id | doc_id | penalty_type_id | penalty_size | imposed_by     | decision_date | execution_status                |
++------------+--------+-----------------+--------------+----------------+---------------+---------------------------------+
+|          1 |      2 |               3 |       340.00 | поліція        | 2026-09-20    | виконано                        |
+|          2 |      4 |               2 |         NULL | поліція        | 2026-09-21    | виконано                        |
+|          3 |      5 |               3 |     17000.00 | суд            | 2026-10-05    | очікує виконання                |
+|          4 |      5 |               4 |        12.00 | суд            | 2026-10-05    | очікує виконання                |
+|          5 |      6 |               3 |        85.00 | суд            | 2026-09-29    | виконано                        |
+|          6 |      7 |               2 |         NULL | поліція        | 2026-09-22    | виконано                        |
+|          7 |     10 |               1 |         NULL | поліція        | 2026-09-25    | виконано                        |
++------------+--------+-----------------+--------------+----------------+---------------+---------------------------------+
+7 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 1. Групування за двома полями таблиці
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Групуємо документи за видом документа і статусом розгляду. Усі поля з
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- SELECT, що не входять до агрегатних функцій, мають бути в GROUP BY.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status
+FROM legal_document
+GROUP BY doc_kind, review_status
+--------------
+
++--------------------+-----------------------+
+| doc_kind           | review_status         |
++--------------------+-----------------------+
+| протокол           | на розгляді           |
+| постанова          | розглянуто            |
+| протокол           | розглянуто            |
+| протокол           | складено              |
++--------------------+-----------------------+
+4 rows in set (0.00 sec)
+
+--------------
+-- Для порівняння: DISTINCT дає той самий набір рядків без групування
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (прибирає повтори; на великих таблицях працює повільніше за GROUP BY)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT DISTINCT doc_kind, review_status
+FROM legal_document
+--------------
+
++--------------------+-----------------------+
+| doc_kind           | review_status         |
++--------------------+-----------------------+
+| протокол           | на розгляді           |
+| постанова          | розглянуто            |
+| протокол           | розглянуто            |
+| протокол           | складено              |
++--------------------+-----------------------+
+4 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 2. Підрахунок кількості записів у групах (COUNT)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- 2.1 Кількість документів у кожній групі (вид документа + статус)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status, COUNT(*) AS cnt
+FROM legal_document
+GROUP BY doc_kind, review_status
+--------------
+
++--------------------+-----------------------+-----+
+| doc_kind           | review_status         | cnt |
++--------------------+-----------------------+-----+
+| протокол           | на розгляді           |   3 |
+| постанова          | розглянуто            |   4 |
+| протокол           | розглянуто            |   2 |
+| протокол           | складено              |   1 |
++--------------------+-----------------------+-----+
+4 rows in set (0.00 sec)
+
+--------------
+-- 2.2 Кількість за одним полем: скільки документів кожного виду
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, COUNT(doc_id) AS cnt
+FROM legal_document
+GROUP BY doc_kind
+--------------
+
++--------------------+-----+
+| doc_kind           | cnt |
++--------------------+-----+
+| протокол           |   6 |
+| постанова          |   4 |
++--------------------+-----+
+2 rows in set (0.00 sec)
+
+--------------
+-- 2.3 Інші агрегатні функції: стягнення за видом і тим, ким призначено
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT ip.penalty_type_id, ip.imposed_by,
+       COUNT(*)            AS cnt,
+       MIN(ip.penalty_size) AS min_size,
+       MAX(ip.penalty_size) AS max_size,
+       SUM(ip.penalty_size) AS sum_size,
+       ROUND(AVG(ip.penalty_size), 2) AS avg_size
+FROM imposed_penalty ip
+GROUP BY ip.penalty_type_id, ip.imposed_by
+--------------
+
++-----------------+----------------+-----+----------+----------+----------+----------+
+| penalty_type_id | imposed_by     | cnt | min_size | max_size | sum_size | avg_size |
++-----------------+----------------+-----+----------+----------+----------+----------+
+|               3 | поліція        |   1 |   340.00 |   340.00 |   340.00 |   340.00 |
+|               2 | поліція        |   2 |     NULL |     NULL |     NULL |     NULL |
+|               3 | суд            |   2 |    85.00 | 17000.00 | 17085.00 |  8542.50 |
+|               4 | суд            |   1 |    12.00 |    12.00 |    12.00 |    12.00 |
+|               1 | поліція        |   1 |     NULL |     NULL |     NULL |     NULL |
++-----------------+----------------+-----+----------+----------+----------+----------+
+5 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 3. Додаємо дані, щоб фільтри BETWEEN і LIKE дали непустий
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- результат; додаємо HAVING до запиту із завдання 1; WHERE проти HAVING.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- 3.0 Додаткові дані: ще три протоколи (за ст. 124 і 173-2 КУпАП) та їх стягнення
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO legal_document (doc_kind, form_number, participant_id, officer_id, article_id, drawn_dt, review_status) VALUES
+('протокол', 'ААД-000107', 2,  2, 2, '2026-09-20 10:20:00', 'складено'),
+('протокол', 'ААД-000108', 6,  7, 2, '2026-09-20 23:40:00', 'на розгляді'),
+('протокол', 'ААД-000109', 12, 5, 8, '2026-09-23 21:40:00', 'на розгляді')
+--------------
+
+Query OK, 3 rows affected (0.01 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO imposed_penalty (doc_id, penalty_type_id, penalty_size, imposed_by, decision_date, execution_status)
+SELECT d.doc_id, 3, x.size, 'суд', x.dt, 'очікує виконання'
+FROM legal_document d
+JOIN (SELECT 'ААД-000107' AS form_number, 850.00 AS size, DATE '2026-10-10' AS dt
+      UNION ALL SELECT 'ААД-000108', 850.00, DATE '2026-10-11'
+      UNION ALL SELECT 'ААД-000109', 250.00, DATE '2026-10-12') x
+  ON x.form_number = d.form_number
+--------------
+
+Query OK, 3 rows affected (0.01 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT * FROM legal_document
+--------------
+
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+| doc_id | doc_kind           | form_number   | participant_id | officer_id | article_id | drawn_dt            | review_status         |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+|      1 | протокол           | ААД-000101    |              1 |          1 |          2 | 2026-09-20 10:05:00 | на розгляді           |
+|      2 | постанова          | ПН-000201     |              4 |          2 |          1 | 2026-09-20 14:25:00 | розглянуто            |
+|      3 | протокол           | ААД-000102    |              5 |          7 |          2 | 2026-09-20 23:20:00 | на розгляді           |
+|      4 | постанова          | ПН-000202     |              7 |          7 |          4 | 2026-09-21 01:40:00 | розглянуто            |
+|      5 | протокол           | ААД-000103    |              7 |          7 |          3 | 2026-09-21 02:10:00 | розглянуто            |
+|      6 | протокол           | ААД-000104    |              8 |          3 |          6 | 2026-09-21 20:00:00 | розглянуто            |
+|      7 | постанова          | ПН-000203     |             10 |          6 |          7 | 2026-09-22 19:10:00 | розглянуто            |
+|      8 | протокол           | ААД-000105    |             11 |          5 |          8 | 2026-09-23 21:10:00 | на розгляді           |
+|      9 | протокол           | ААД-000106    |             13 |          6 |          2 | 2026-09-24 12:50:00 | складено              |
+|     10 | постанова          | ПН-000204     |             14 |          1 |          5 | 2026-09-25 10:45:00 | розглянуто            |
+|     11 | протокол           | ААД-000107    |              2 |          2 |          2 | 2026-09-20 10:20:00 | складено              |
+|     12 | протокол           | ААД-000108    |              6 |          7 |          2 | 2026-09-20 23:40:00 | на розгляді           |
+|     13 | протокол           | ААД-000109    |             12 |          5 |          8 | 2026-09-23 21:40:00 | на розгляді           |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+
+13 rows in set (0.00 sec)
+
+--------------
+-- 3.1 Запит із завдання 1 + HAVING (умова відбору груп; приклад із методички):
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     HAVING review_status = 'на розгляді'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status, COUNT(*) AS cnt
+FROM legal_document
+GROUP BY doc_kind, review_status
+HAVING review_status = 'на розгляді'
+--------------
+
++------------------+-----------------------+-----+
+| doc_kind         | review_status         | cnt |
++------------------+-----------------------+-----+
+| протокол         | на розгляді           |   5 |
++------------------+-----------------------+-----+
+1 row in set (0.00 sec)
+
+--------------
+-- 3.2 HAVING з агрегатною функцією: лише групи, де більше одного документа
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status, COUNT(*) AS cnt
+FROM legal_document
+GROUP BY doc_kind, review_status
+HAVING COUNT(*) > 1
+--------------
+
++--------------------+-----------------------+-----+
+| doc_kind           | review_status         | cnt |
++--------------------+-----------------------+-----+
+| протокол           | на розгляді           |   5 |
+| постанова          | розглянуто            |   4 |
+| протокол           | розглянуто            |   2 |
+| протокол           | складено              |   2 |
++--------------------+-----------------------+-----+
+4 rows in set (0.00 sec)
+
+--------------
+-- 3.3 Фільтр BETWEEN у WHERE (відбір рядків ДО групування) + HAVING
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status, COUNT(*) AS cnt
+FROM legal_document
+WHERE drawn_dt BETWEEN '2026-09-20 00:00:00' AND '2026-09-21 23:59:59'
+GROUP BY doc_kind, review_status
+HAVING COUNT(*) >= 2
+--------------
+
++--------------------+-----------------------+-----+
+| doc_kind           | review_status         | cnt |
++--------------------+-----------------------+-----+
+| протокол           | на розгляді           |   3 |
+| постанова          | розглянуто            |   2 |
+| протокол           | розглянуто            |   2 |
++--------------------+-----------------------+-----+
+3 rows in set (0.00 sec)
+
+--------------
+-- 3.4 Фільтр LIKE у WHERE з приєднанням таблиці осіб: документи на осіб,
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     прізвище яких починається на «Г» (перегляд за групами)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT p.full_name, COUNT(*) AS cnt
+FROM legal_document d
+JOIN participant pa ON pa.participant_id = d.participant_id
+JOIN person p       ON p.person_id       = pa.person_id
+WHERE p.full_name LIKE 'Г%'
+GROUP BY p.person_id, p.full_name
+--------------
+
++------------------------------------------------+-----+
+| full_name                                      | cnt |
++------------------------------------------------+-----+
+| Гуменюк Наталія Петрівна                       |   1 |
+| Гуменюк Василь Іванович                        |   1 |
++------------------------------------------------+-----+
+2 rows in set (0.00 sec)
+
+--------------
+-- 3.5 BETWEEN у HAVING: групи зі сумарним розміром штрафу від 500 до 20000
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT ip.imposed_by, SUM(ip.penalty_size) AS sum_size
+FROM imposed_penalty ip
+WHERE ip.penalty_type_id = 3
+GROUP BY ip.imposed_by
+HAVING SUM(ip.penalty_size) BETWEEN 500 AND 20000
+--------------
+
++------------+----------+
+| imposed_by | sum_size |
++------------+----------+
+| суд        | 19035.00 |
++------------+----------+
+1 row in set (0.00 sec)
+
+--------------
+-- 3.6 Різниця WHERE і HAVING.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     (а) WHERE працює ДО групування: відкидає рядки, потім рахуємо групи.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, COUNT(*) AS cnt
+FROM legal_document
+WHERE review_status = 'на розгляді'
+GROUP BY doc_kind
+--------------
+
++------------------+-----+
+| doc_kind         | cnt |
++------------------+-----+
+| протокол         |   5 |
++------------------+-----+
+1 row in set (0.00 sec)
+
+--------------
+--     (б) HAVING працює ПІСЛЯ групування: спочатку формуються всі групи,
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--         потім відкидаються непотрібні. Результат тут той самий, але для
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--         умови на непохідне поле WHERE ефективніший (менше рядків групується).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, review_status, COUNT(*) AS cnt
+FROM legal_document
+GROUP BY doc_kind, review_status
+HAVING review_status = 'на розгляді'
+--------------
+
++------------------+-----------------------+-----+
+| doc_kind         | review_status         | cnt |
++------------------+-----------------------+-----+
+| протокол         | на розгляді           |   5 |
++------------------+-----------------------+-----+
+1 row in set (0.00 sec)
+
+--------------
+--     (в) Умову на агрегатну функцію можна задати ЛИШЕ в HAVING;
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--         у WHERE запит не виконається (помилка 1111 Invalid use of group function).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_kind, COUNT(*) AS cnt
+FROM legal_document
+GROUP BY doc_kind
+HAVING COUNT(*) > 4
+--------------
+
++------------------+-----+
+| doc_kind         | cnt |
++------------------+-----+
+| протокол         |   9 |
++------------------+-----+
+1 row in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 4. Сортування за двома полями в 1-2 таблицях (ASC і DESC)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- 4.1 Одна таблиця: за підрозділом (зростання), у підрозділі за датою
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     народження (спадання, тобто молодші першими)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT officer_id, full_name, unit_id, birth_date
+FROM patrol_officer
+ORDER BY unit_id ASC, birth_date DESC
+--------------
+
++------------+------------------------------------------------------+---------+------------+
+| officer_id | full_name                                            | unit_id | birth_date |
++------------+------------------------------------------------------+---------+------------+
+|          7 | Гнатів Марія Романівна                               |       1 | 1996-12-02 |
+|          2 | Мельник Ірина Олегівна                               |       1 | 1995-09-23 |
+|          1 | Коваленко Андрій Петрович                            |       1 | 1990-04-12 |
+|          3 | Шевчук Тарас Іванович                                |       2 | 1992-01-30 |
+|          8 | Левицький Богдан Орестович                           |       2 | 1985-07-21 |
+|          4 | Бондаренко Оксана Василівна                          |       3 | 1998-06-05 |
+|          5 | Кравчук Роман Михайлович                             |       4 | 1997-11-17 |
+|          6 | Пономаренко Юрій Степанович                          |       5 | 1993-03-08 |
++------------+------------------------------------------------------+---------+------------+
+8 rows in set (0.00 sec)
+
+--------------
+-- 4.2 Те саме спадання за одним полем: ORDER BY ... DESC
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_id, form_number, drawn_dt
+FROM legal_document
+ORDER BY doc_id DESC
+--------------
+
++--------+---------------+---------------------+
+| doc_id | form_number   | drawn_dt            |
++--------+---------------+---------------------+
+|     13 | ААД-000109    | 2026-09-23 21:40:00 |
+|     12 | ААД-000108    | 2026-09-20 23:40:00 |
+|     11 | ААД-000107    | 2026-09-20 10:20:00 |
+|     10 | ПН-000204     | 2026-09-25 10:45:00 |
+|      9 | ААД-000106    | 2026-09-24 12:50:00 |
+|      8 | ААД-000105    | 2026-09-23 21:10:00 |
+|      7 | ПН-000203     | 2026-09-22 19:10:00 |
+|      6 | ААД-000104    | 2026-09-21 20:00:00 |
+|      5 | ААД-000103    | 2026-09-21 02:10:00 |
+|      4 | ПН-000202     | 2026-09-21 01:40:00 |
+|      3 | ААД-000102    | 2026-09-20 23:20:00 |
+|      2 | ПН-000201     | 2026-09-20 14:25:00 |
+|      1 | ААД-000101    | 2026-09-20 10:05:00 |
++--------+---------------+---------------------+
+13 rows in set (0.00 sec)
+
+--------------
+-- 4.3 Дві таблиці: документ + стаття; за номером статті (ASC),
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     у межах статті — за часом складання (DESC)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT a.article_number, a.part, d.form_number, d.drawn_dt
+FROM legal_document d
+JOIN article a ON a.article_id = d.article_id
+ORDER BY a.article_number ASC, d.drawn_dt DESC
+--------------
+
++----------------+------+---------------+---------------------+
+| article_number | part | form_number   | drawn_dt            |
++----------------+------+---------------+---------------------+
+| 121            | 1    | ПН-000202     | 2026-09-21 01:40:00 |
+| 122            | 1    | ПН-000201     | 2026-09-20 14:25:00 |
+| 124            | —    | ААД-000106    | 2026-09-24 12:50:00 |
+| 124            | —    | ААД-000108    | 2026-09-20 23:40:00 |
+| 124            | —    | ААД-000102    | 2026-09-20 23:20:00 |
+| 124            | —    | ААД-000107    | 2026-09-20 10:20:00 |
+| 124            | —    | ААД-000101    | 2026-09-20 10:05:00 |
+| 126            | 1    | ПН-000204     | 2026-09-25 10:45:00 |
+| 130            | 1    | ААД-000103    | 2026-09-21 02:10:00 |
+| 173            | —    | ААД-000104    | 2026-09-21 20:00:00 |
+| 173-2          | 1    | ААД-000109    | 2026-09-23 21:40:00 |
+| 173-2          | 1    | ААД-000105    | 2026-09-23 21:10:00 |
+| 178            | 1    | ПН-000203     | 2026-09-22 19:10:00 |
++----------------+------+---------------+---------------------+
+13 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 5. З'єднання INNER JOIN, LEFT JOIN, RIGHT JOIN
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- 5.1 INNER JOIN: події, що мають виклик (лише збіги в обох таблицях)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT i.incident_id, c.call_id, c.received_dt, i.event_dt
+FROM incident i
+INNER JOIN incident_call c ON c.call_id = i.call_id
+ORDER BY i.incident_id
+--------------
+
++-------------+---------+---------------------+---------------------+
+| incident_id | call_id | received_dt         | event_dt            |
++-------------+---------+---------------------+---------------------+
+|           1 |       1 | 2026-09-20 09:31:00 | 2026-09-20 09:44:00 |
+|           3 |       2 | 2026-09-20 22:35:00 | 2026-09-20 22:49:00 |
+|           5 |       3 | 2026-09-21 19:10:00 | 2026-09-21 19:27:00 |
+|           7 |       4 | 2026-09-23 19:25:00 | 2026-09-23 19:41:00 |
+|           8 |       6 | 2026-09-24 12:02:00 | 2026-09-24 12:16:00 |
++-------------+---------+---------------------+---------------------+
+5 rows in set (0.00 sec)
+
+--------------
+-- 5.2 LEFT JOIN: усі виклики, навіть ті, на які події ще немає (call_id = 5 -> NULL)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT c.call_id, c.address, i.incident_id
+FROM incident_call c
+LEFT JOIN incident i ON i.call_id = c.call_id
+ORDER BY c.call_id
+--------------
+
++---------+---------------------------------------------------------------------------+-------------+
+| call_id | address                                                                   | incident_id |
++---------+---------------------------------------------------------------------------+-------------+
+|       1 | м. Львів, вул. Городоцька / вул. Стрийська                                |           1 |
+|       2 | м. Львів, вул. Кульпарківська, 60                                         |           3 |
+|       3 | м. Дрогобич, вул. Івана Франка, 14                                        |           5 |
+|       4 | м. Червоноград, вул. Липова, 15                                           |           7 |
+|       5 | м. Львів, вул. Зелена, 50                                                 |        NULL |
+|       6 | м. Самбір, вул. Мазепи, 20                                                |           8 |
++---------+---------------------------------------------------------------------------+-------------+
+6 rows in set (0.00 sec)
+
+--------------
+-- 5.3 LEFT JOIN + IS NULL: лише виклики без події
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT c.call_id, c.address
+FROM incident_call c
+LEFT JOIN incident i ON i.call_id = c.call_id
+WHERE i.incident_id IS NULL
+--------------
+
++---------+------------------------------------------+
+| call_id | address                                  |
++---------+------------------------------------------+
+|       5 | м. Львів, вул. Зелена, 50                |
++---------+------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+-- 5.4 RIGHT JOIN: усі моделі ТЗ, у тому числі ті, яких немає серед службових авто (NULL)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT pc.plate_number, vm.brand, vm.model_name
+FROM police_car pc
+RIGHT JOIN vehicle_model vm ON vm.model_id = pc.model_id
+ORDER BY vm.model_id
+--------------
+
++--------------+------------+------------+
+| plate_number | brand      | model_name |
++--------------+------------+------------+
+| BC1001AA     | Toyota     | Prius      |
+| BC1002AA     | Toyota     | Prius      |
+| BC2003BB     | Renault    | Duster     |
+| BC2007BB     | Renault    | Duster     |
+| BC3004CC     | Hyundai    | Tucson     |
+| BC4005DD     | Škoda      | Octavia    |
+| BC5006EE     | Mitsubishi | Outlander  |
+| NULL         | Volkswagen | Golf       |
+| NULL         | Daewoo     | Lanos      |
+| NULL         | Toyota     | Camry      |
+| NULL         | Yamaha     | MT-07      |
++--------------+------------+------------+
+11 rows in set (0.00 sec)
+
+--------------
+-- 5.5 RIGHT JOIN + IS NULL: моделі, які не використовуються службовими авто
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT vm.model_id, vm.brand, vm.model_name
+FROM police_car pc
+RIGHT JOIN vehicle_model vm ON vm.model_id = pc.model_id
+WHERE pc.car_id IS NULL
+--------------
+
++----------+------------+------------+
+| model_id | brand      | model_name |
++----------+------------+------------+
+|        7 | Daewoo     | Lanos      |
+|        8 | Toyota     | Camry      |
+|        6 | Volkswagen | Golf       |
+|        9 | Yamaha     | MT-07      |
++----------+------------+------------+
+4 rows in set (0.00 sec)
+
+--------------
+-- 5.6 RIGHT і LEFT взаємозамінні, якщо поміняти таблиці місцями:
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     цей запит повертає той самий результат, що і 5.4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT pc.plate_number, vm.brand, vm.model_name
+FROM vehicle_model vm
+LEFT JOIN police_car pc ON vm.model_id = pc.model_id
+ORDER BY vm.model_id
+--------------
+
++--------------+------------+------------+
+| plate_number | brand      | model_name |
++--------------+------------+------------+
+| BC1001AA     | Toyota     | Prius      |
+| BC1002AA     | Toyota     | Prius      |
+| BC2003BB     | Renault    | Duster     |
+| BC2007BB     | Renault    | Duster     |
+| BC3004CC     | Hyundai    | Tucson     |
+| BC4005DD     | Škoda      | Octavia    |
+| BC5006EE     | Mitsubishi | Outlander  |
+| NULL         | Volkswagen | Golf       |
+| NULL         | Daewoo     | Lanos      |
+| NULL         | Toyota     | Camry      |
+| NULL         | Yamaha     | MT-07      |
++--------------+------------+------------+
+11 rows in set (0.00 sec)
+
+--------------
+-- 5.7 Для ознайомлення: CROSS JOIN (декартів добуток, без умови з'єднання).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     Кількість комбінацій = кількість рядків першої таблиці x другої.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT COUNT(*) AS combinations
+FROM penalty_type pt
+CROSS JOIN unit u
+--------------
+
++--------------+
+| combinations |
++--------------+
+|           30 |
++--------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT u.unit_id, pt.penalty_name
+FROM unit u
+CROSS JOIN penalty_type pt
+WHERE u.unit_id <= 2 AND pt.penalty_type_id <= 3
+--------------
+
++---------+-------------------------------+
+| unit_id | penalty_name                  |
++---------+-------------------------------+
+|       2 | Усне зауваження               |
+|       1 | Усне зауваження               |
+|       2 | Попередження                  |
+|       1 | Попередження                  |
+|       2 | Штраф                         |
+|       1 | Штраф                         |
++---------+-------------------------------+
+6 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 6. Додаємо поле «актуальність» (is_actual) до таблиці
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- legal_document; за замовчуванням 1 (актуальний запис)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+ALTER TABLE legal_document
+    ADD COLUMN is_actual BOOLEAN NOT NULL DEFAULT 1 AFTER review_status
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+DESCRIBE legal_document
+--------------
+
++----------------+----------------------------------------------------------------------------------------------+------+-----+------------------+----------------+
+| Field          | Type                                                                                         | Null | Key | Default          | Extra          |
++----------------+----------------------------------------------------------------------------------------------+------+-----+------------------+----------------+
+| doc_id         | int unsigned                                                                                 | NO   | PRI | NULL             | auto_increment |
+| doc_kind       | enum('протокол','постанова')                                                                 | NO   |     | NULL             |                |
+| form_number    | varchar(16)                                                                                  | NO   | UNI | NULL             |                |
+| participant_id | int unsigned                                                                                 | NO   | MUL | NULL             |                |
+| officer_id     | int unsigned                                                                                 | NO   | MUL | NULL             |                |
+| article_id     | int unsigned                                                                                 | NO   | MUL | NULL             |                |
+| drawn_dt       | datetime                                                                                     | NO   |     | NULL             |                |
+| review_status  | enum('складено','на розгляді','розглянуто','оскаржено')                                      | NO   |     | складено         |                |
+| is_actual      | tinyint(1)                                                                                   | NO   |     | 1                |                |
++----------------+----------------------------------------------------------------------------------------------+------+-----+------------------+----------------+
+9 rows in set (0.00 sec)
+
+--------------
+SELECT * FROM legal_document
+--------------
+
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+| doc_id | doc_kind           | form_number   | participant_id | officer_id | article_id | drawn_dt            | review_status         | is_actual |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+|      1 | протокол           | ААД-000101    |              1 |          1 |          2 | 2026-09-20 10:05:00 | на розгляді           |         1 |
+|      2 | постанова          | ПН-000201     |              4 |          2 |          1 | 2026-09-20 14:25:00 | розглянуто            |         1 |
+|      3 | протокол           | ААД-000102    |              5 |          7 |          2 | 2026-09-20 23:20:00 | на розгляді           |         1 |
+|      4 | постанова          | ПН-000202     |              7 |          7 |          4 | 2026-09-21 01:40:00 | розглянуто            |         1 |
+|      5 | протокол           | ААД-000103    |              7 |          7 |          3 | 2026-09-21 02:10:00 | розглянуто            |         1 |
+|      6 | протокол           | ААД-000104    |              8 |          3 |          6 | 2026-09-21 20:00:00 | розглянуто            |         1 |
+|      7 | постанова          | ПН-000203     |             10 |          6 |          7 | 2026-09-22 19:10:00 | розглянуто            |         1 |
+|      8 | протокол           | ААД-000105    |             11 |          5 |          8 | 2026-09-23 21:10:00 | на розгляді           |         1 |
+|      9 | протокол           | ААД-000106    |             13 |          6 |          2 | 2026-09-24 12:50:00 | складено              |         1 |
+|     10 | постанова          | ПН-000204     |             14 |          1 |          5 | 2026-09-25 10:45:00 | розглянуто            |         1 |
+|     11 | протокол           | ААД-000107    |              2 |          2 |          2 | 2026-09-20 10:20:00 | складено              |         1 |
+|     12 | протокол           | ААД-000108    |              6 |          7 |          2 | 2026-09-20 23:40:00 | на розгляді           |         1 |
+|     13 | протокол           | ААД-000109    |             12 |          5 |          8 | 2026-09-23 21:40:00 | на розгляді           |         1 |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+13 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 7. Подання (VIEW) для цієї таблиці: лише актуальні записи
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE VIEW v_document_actual AS
+SELECT * FROM legal_document WHERE is_actual = 1
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SELECT * FROM v_document_actual
+--------------
+
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+| doc_id | doc_kind           | form_number   | participant_id | officer_id | article_id | drawn_dt            | review_status         | is_actual |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+|      1 | протокол           | ААД-000101    |              1 |          1 |          2 | 2026-09-20 10:05:00 | на розгляді           |         1 |
+|      2 | постанова          | ПН-000201     |              4 |          2 |          1 | 2026-09-20 14:25:00 | розглянуто            |         1 |
+|      3 | протокол           | ААД-000102    |              5 |          7 |          2 | 2026-09-20 23:20:00 | на розгляді           |         1 |
+|      4 | постанова          | ПН-000202     |              7 |          7 |          4 | 2026-09-21 01:40:00 | розглянуто            |         1 |
+|      5 | протокол           | ААД-000103    |              7 |          7 |          3 | 2026-09-21 02:10:00 | розглянуто            |         1 |
+|      6 | протокол           | ААД-000104    |              8 |          3 |          6 | 2026-09-21 20:00:00 | розглянуто            |         1 |
+|      7 | постанова          | ПН-000203     |             10 |          6 |          7 | 2026-09-22 19:10:00 | розглянуто            |         1 |
+|      8 | протокол           | ААД-000105    |             11 |          5 |          8 | 2026-09-23 21:10:00 | на розгляді           |         1 |
+|      9 | протокол           | ААД-000106    |             13 |          6 |          2 | 2026-09-24 12:50:00 | складено              |         1 |
+|     10 | постанова          | ПН-000204     |             14 |          1 |          5 | 2026-09-25 10:45:00 | розглянуто            |         1 |
+|     11 | протокол           | ААД-000107    |              2 |          2 |          2 | 2026-09-20 10:20:00 | складено              |         1 |
+|     12 | протокол           | ААД-000108    |              6 |          7 |          2 | 2026-09-20 23:40:00 | на розгляді           |         1 |
+|     13 | протокол           | ААД-000109    |             12 |          5 |          8 | 2026-09-23 21:40:00 | на розгляді           |         1 |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+13 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 8. Переводимо пару кортежів в актуальність = 0 і показуємо
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- динаміку відображення (таблиця проти подання)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE legal_document SET is_actual = 0 WHERE doc_id IN (1, 9)
+--------------
+
+Query OK, 2 rows affected (0.01 sec)
+Rows matched: 2  Changed: 2  Warnings: 0
+
+--------------
+-- таблиця зберігає всі записи (з позначкою актуальності)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT doc_id, form_number, review_status, is_actual FROM legal_document
+--------------
+
++--------+---------------+-----------------------+-----------+
+| doc_id | form_number   | review_status         | is_actual |
++--------+---------------+-----------------------+-----------+
+|      1 | ААД-000101    | на розгляді           |         0 |
+|      2 | ПН-000201     | розглянуто            |         1 |
+|      3 | ААД-000102    | на розгляді           |         1 |
+|      4 | ПН-000202     | розглянуто            |         1 |
+|      5 | ААД-000103    | розглянуто            |         1 |
+|      6 | ААД-000104    | розглянуто            |         1 |
+|      7 | ПН-000203     | розглянуто            |         1 |
+|      8 | ААД-000105    | на розгляді           |         1 |
+|      9 | ААД-000106    | складено              |         0 |
+|     10 | ПН-000204     | розглянуто            |         1 |
+|     11 | ААД-000107    | складено              |         1 |
+|     12 | ААД-000108    | на розгляді           |         1 |
+|     13 | ААД-000109    | на розгляді           |         1 |
++--------+---------------+-----------------------+-----------+
+13 rows in set (0.00 sec)
+
+--------------
+-- подання показує лише актуальні
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT * FROM v_document_actual
+--------------
+
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+| doc_id | doc_kind           | form_number   | participant_id | officer_id | article_id | drawn_dt            | review_status         | is_actual |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+|      2 | постанова          | ПН-000201     |              4 |          2 |          1 | 2026-09-20 14:25:00 | розглянуто            |         1 |
+|      3 | протокол           | ААД-000102    |              5 |          7 |          2 | 2026-09-20 23:20:00 | на розгляді           |         1 |
+|      4 | постанова          | ПН-000202     |              7 |          7 |          4 | 2026-09-21 01:40:00 | розглянуто            |         1 |
+|      5 | протокол           | ААД-000103    |              7 |          7 |          3 | 2026-09-21 02:10:00 | розглянуто            |         1 |
+|      6 | протокол           | ААД-000104    |              8 |          3 |          6 | 2026-09-21 20:00:00 | розглянуто            |         1 |
+|      7 | постанова          | ПН-000203     |             10 |          6 |          7 | 2026-09-22 19:10:00 | розглянуто            |         1 |
+|      8 | протокол           | ААД-000105    |             11 |          5 |          8 | 2026-09-23 21:10:00 | на розгляді           |         1 |
+|     10 | постанова          | ПН-000204     |             14 |          1 |          5 | 2026-09-25 10:45:00 | розглянуто            |         1 |
+|     11 | протокол           | ААД-000107    |              2 |          2 |          2 | 2026-09-20 10:20:00 | складено              |         1 |
+|     12 | протокол           | ААД-000108    |              6 |          7 |          2 | 2026-09-20 23:40:00 | на розгляді           |         1 |
+|     13 | протокол           | ААД-000109    |             12 |          5 |          8 | 2026-09-23 21:40:00 | на розгляді           |         1 |
++--------+--------------------+---------------+----------------+------------+------------+---------------------+-----------------------+-----------+
+11 rows in set (0.00 sec)
+
+--------------
+-- кількість рядків: у таблиці та в поданні
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT (SELECT COUNT(*) FROM legal_document) AS in_table,
+       (SELECT COUNT(*) FROM v_document_actual) AS in_view
+--------------
+
++----------+---------+
+| in_table | in_view |
++----------+---------+
+|       13 |      11 |
++----------+---------+
+1 row in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Завдання 9. Подання за власною задачею: перелік документів для
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- публічного перегляду (на сайті/в застосунку), що поєднує кілька таблиць.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Приховано службові ключі, адреси, документи особи і посвідчення водія.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE VIEW v_document_public AS
+SELECT d.form_number                              AS form_number,
+       d.doc_kind                                 AS doc_kind,
+       d.drawn_dt                                 AS drawn_dt,
+       p.full_name                                AS person,
+       CONCAT(a.code, ' ст. ', a.article_number,
+              IF(a.part = '—', '', CONCAT(' ч. ', a.part))) AS article,
+       a.jurisdiction                             AS jurisdiction,
+       o.full_name                                AS officer,
+       i.place                                    AS place,
+       d.review_status                            AS review_status
+FROM legal_document d
+JOIN participant pa    ON pa.participant_id = d.participant_id
+JOIN person p          ON p.person_id       = pa.person_id
+JOIN incident i        ON i.incident_id     = pa.incident_id
+JOIN article a         ON a.article_id      = d.article_id
+JOIN patrol_officer o  ON o.officer_id      = d.officer_id
+WHERE d.is_actual = 1
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SELECT form_number, doc_kind, person, article, jurisdiction, officer, review_status
+FROM v_document_public
+--------------
+
++---------------+--------------------+------------------------------------------------------+------------------------------+----------------+------------------------------------------------------+-----------------------+
+| form_number   | doc_kind           | person                                               | article                      | jurisdiction   | officer                                              | review_status         |
++---------------+--------------------+------------------------------------------------------+------------------------------+----------------+------------------------------------------------------+-----------------------+
+| ПН-000201     | постанова          | Мороз Андрій Сергійович                              | КУпАП ст. 122 ч. 1           | поліція        | Мельник Ірина Олегівна                               | розглянуто            |
+| ААД-000102    | протокол           | Панчишин Денис Романович                             | КУпАП ст. 124                | суд            | Гнатів Марія Романівна                               | на розгляді           |
+| ПН-000202     | постанова          | Ткачук Ігор Васильович                               | КУпАП ст. 121 ч. 1           | поліція        | Гнатів Марія Романівна                               | розглянуто            |
+| ААД-000103    | протокол           | Ткачук Ігор Васильович                               | КУпАП ст. 130 ч. 1           | суд            | Гнатів Марія Романівна                               | розглянуто            |
+| ААД-000104    | протокол           | Захарчук Михайло Юрійович                            | КУпАП ст. 173                | суд            | Шевчук Тарас Іванович                                | розглянуто            |
+| ПН-000203     | постанова          | Савчук Роман Ігорович                                | КУпАП ст. 178 ч. 1           | поліція        | Пономаренко Юрій Степанович                          | розглянуто            |
+| ААД-000105    | протокол           | Гуменюк Василь Іванович                              | КУпАП ст. 173-2 ч. 1         | суд            | Кравчук Роман Михайлович                             | на розгляді           |
+| ПН-000204     | постанова          | Кузьмич Олена Тарасівна                              | КУпАП ст. 126 ч. 1           | поліція        | Коваленко Андрій Петрович                            | розглянуто            |
+| ААД-000107    | протокол           | Сидоренко Вікторія Ігорівна                          | КУпАП ст. 124                | суд            | Мельник Ірина Олегівна                               | складено              |
+| ААД-000108    | протокол           | Литвин Олег Богданович                               | КУпАП ст. 124                | суд            | Гнатів Марія Романівна                               | на розгляді           |
+| ААД-000109    | протокол           | Гуменюк Наталія Петрівна                             | КУпАП ст. 173-2 ч. 1         | суд            | Кравчук Роман Михайлович                             | на розгляді           |
++---------------+--------------------+------------------------------------------------------+------------------------------+----------------+------------------------------------------------------+-----------------------+
+11 rows in set (0.00 sec)
+
+--------------
+-- Ще одне подання: зведення по подіях (є агрегатна функція, тому через
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- нього дані змінювати не можна)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE VIEW v_incident_report AS
+SELECT i.incident_id, i.event_dt, et.type_name AS actual_type, b.basis_name,
+       s.call_sign, COUNT(pa.participant_id) AS participants
+FROM incident i
+JOIN event_type et      ON et.type_id  = i.actual_type_id
+JOIN response_basis b   ON b.basis_id  = i.basis_id
+JOIN shift s            ON s.shift_id  = i.shift_id
+LEFT JOIN participant pa ON pa.incident_id = i.incident_id
+GROUP BY i.incident_id, i.event_dt, et.type_name, b.basis_name, s.call_sign
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SELECT * FROM v_incident_report ORDER BY incident_id
+--------------
+
++-------------+---------------------+------------------------------------------------------------+---------------------------------------------------------------+-----------------+--------------+
+| incident_id | event_dt            | actual_type                                                | basis_name                                                    | call_sign       | participants |
++-------------+---------------------+------------------------------------------------------------+---------------------------------------------------------------+-----------------+--------------+
+|           1 | 2026-09-20 09:44:00 | ДТП                                                        | Виклик на лінію 102                                           | Каштан-11       |            3 |
+|           2 | 2026-09-20 14:10:00 | Порушення ПДР                                              | Вимірювання швидкості приладом                                | Каштан-11       |            1 |
+|           3 | 2026-09-20 22:49:00 | ДТП                                                        | Виклик на лінію 102                                           | Каштан-12       |            2 |
+|           4 | 2026-09-21 01:20:00 | Керування у стані сп'яніння                                | Візуальне виявлення порушення                                 | Каштан-12       |            1 |
+|           5 | 2026-09-21 19:27:00 | Порушення громадського порядку                             | Виклик на лінію 102                                           | Явір-21         |            2 |
+|           6 | 2026-09-22 18:50:00 | Порушення громадського порядку                             | Звернення громадянина на місці                                | Ясен-31         |            1 |
+|           7 | 2026-09-23 19:41:00 | Домашнє насильство                                         | Виклик на лінію 102                                           | Граб-41         |            2 |
+|           8 | 2026-09-24 12:16:00 | ДТП                                                        | Виклик на лінію 102                                           | Дуб-51          |            1 |
+|           9 | 2026-09-25 10:30:00 | Порушення ПДР                                              | Зупинка для перевірки документів                              | Каштан-11       |            1 |
++-------------+---------------------+------------------------------------------------------------+---------------------------------------------------------------+-----------------+--------------+
+9 rows in set (0.00 sec)
+
+--------------
+-- Список подань у БД і ознака, чи можна змінювати дані через подання
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (код подання можна переглянути командою SHOW CREATE VIEW імя_подання)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SHOW FULL TABLES WHERE Table_type = 'VIEW'
+--------------
+
++------------------------------+------------+
+| Tables_in_patrol_police_lab3 | Table_type |
++------------------------------+------------+
+| v_document_actual            | VIEW       |
+| v_document_public            | VIEW       |
+| v_incident_report            | VIEW       |
++------------------------------+------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT table_name, is_updatable
+FROM information_schema.VIEWS
+WHERE table_schema = DATABASE()
+ORDER BY table_name
+--------------
+
++-------------------+--------------+
+| TABLE_NAME        | IS_UPDATABLE |
++-------------------+--------------+
+| v_document_actual | YES          |
+| v_document_public | YES          |
+| v_incident_report | NO           |
++-------------------+--------------+
+3 rows in set (0.00 sec)
+
+--------------
+-- Доступ до даних через подання (приклад: змінюємо запис через просте подання;
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- змінилася таблиця legal_document). Потім повертаємо.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE v_document_actual SET review_status = 'оскаржено' WHERE doc_id = 2
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT doc_id, review_status FROM legal_document WHERE doc_id = 2
+--------------
+
++--------+--------------------+
+| doc_id | review_status      |
++--------+--------------------+
+|      2 | оскаржено          |
++--------+--------------------+
+1 row in set (0.00 sec)
+
+--------------
+UPDATE v_document_actual SET review_status = 'розглянуто' WHERE doc_id = 2
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+-- Видалення подання (на прикладі тимчасового)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE VIEW v_tmp AS SELECT * FROM unit
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+DROP VIEW v_tmp
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SHOW FULL TABLES WHERE Table_type = 'VIEW'
+--------------
+
++------------------------------+------------+
+| Tables_in_patrol_police_lab3 | Table_type |
++------------------------------+------------+
+| v_document_actual            | VIEW       |
+| v_document_public            | VIEW       |
+| v_incident_report            | VIEW       |
++------------------------------+------------+
+3 rows in set (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Додатково (розд. 2-3 методички): оптимізація запитів, індекси, ALTER TABLE
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Оптимізація: кількість учасників для кожної події.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (1) корельований підзапит — виконується для кожного рядка зовнішнього запиту
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT i.incident_id, i.place,
+       (SELECT COUNT(pa.participant_id) FROM participant pa
+         WHERE pa.incident_id = i.incident_id) AS cnt
+FROM incident i
+--------------
+
++-------------+---------------------------------------------------------------------------+------+
+| incident_id | place                                                                     | cnt  |
++-------------+---------------------------------------------------------------------------+------+
+|           1 | м. Львів, вул. Городоцька / вул. Стрийська                                |    3 |
+|           2 | м. Львів, просп. Червоної Калини                                          |    1 |
+|           3 | м. Львів, вул. Кульпарківська, 60                                         |    2 |
+|           4 | м. Львів, вул. Наукова, 7                                                 |    1 |
+|           5 | м. Дрогобич, вул. Івана Франка, 14                                        |    2 |
+|           6 | м. Стрий, парк Міцкевича                                                  |    1 |
+|           7 | м. Червоноград, вул. Липова, 15                                           |    2 |
+|           8 | м. Самбір, вул. Мазепи, 20                                                |    1 |
+|           9 | м. Львів, вул. Стрийська, 120                                             |    1 |
++-------------+---------------------------------------------------------------------------+------+
+9 rows in set (0.00 sec)
+
+--------------
+-- (2) той самий результат через LEFT JOIN із підзапитом-агрегацією (групування
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--     виконується один раз); COALESCE замінює NULL на 0
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT i.incident_id, i.place, COALESCE(x.cnt, 0) AS cnt
+FROM incident i
+LEFT OUTER JOIN (SELECT incident_id, COUNT(*) AS cnt
+                 FROM participant GROUP BY incident_id) AS x
+     ON x.incident_id = i.incident_id
+--------------
+
++-------------+---------------------------------------------------------------------------+-----+
+| incident_id | place                                                                     | cnt |
++-------------+---------------------------------------------------------------------------+-----+
+|           1 | м. Львів, вул. Городоцька / вул. Стрийська                                |   3 |
+|           2 | м. Львів, просп. Червоної Калини                                          |   1 |
+|           3 | м. Львів, вул. Кульпарківська, 60                                         |   2 |
+|           4 | м. Львів, вул. Наукова, 7                                                 |   1 |
+|           5 | м. Дрогобич, вул. Івана Франка, 14                                        |   2 |
+|           6 | м. Стрий, парк Міцкевича                                                  |   1 |
+|           7 | м. Червоноград, вул. Липова, 15                                           |   2 |
+|           8 | м. Самбір, вул. Мазепи, 20                                                |   1 |
+|           9 | м. Львів, вул. Стрийська, 120                                             |   1 |
++-------------+---------------------------------------------------------------------------+-----+
+9 rows in set (0.00 sec)
+
+--------------
+-- (3) INNER JOIN: події без учасників випадають з результату
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT i.incident_id, i.place, x.cnt
+FROM incident i
+INNER JOIN (SELECT incident_id, COUNT(*) AS cnt
+            FROM participant GROUP BY incident_id) AS x
+     ON x.incident_id = i.incident_id
+--------------
+
++-------------+---------------------------------------------------------------------------+-----+
+| incident_id | place                                                                     | cnt |
++-------------+---------------------------------------------------------------------------+-----+
+|           1 | м. Львів, вул. Городоцька / вул. Стрийська                                |   3 |
+|           2 | м. Львів, просп. Червоної Калини                                          |   1 |
+|           3 | м. Львів, вул. Кульпарківська, 60                                         |   2 |
+|           4 | м. Львів, вул. Наукова, 7                                                 |   1 |
+|           5 | м. Дрогобич, вул. Івана Франка, 14                                        |   2 |
+|           6 | м. Стрий, парк Міцкевича                                                  |   1 |
+|           7 | м. Червоноград, вул. Липова, 15                                           |   2 |
+|           8 | м. Самбір, вул. Мазепи, 20                                                |   1 |
+|           9 | м. Львів, вул. Стрийська, 120                                             |   1 |
++-------------+---------------------------------------------------------------------------+-----+
+9 rows in set (0.00 sec)
+
+--------------
+-- План виконання запиту (execution plan)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+EXPLAIN SELECT * FROM legal_document WHERE drawn_dt BETWEEN '2026-09-20' AND '2026-09-21'
+--------------
+
++----+-------------+----------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+| id | select_type | table          | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra       |
++----+-------------+----------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+|  1 | SIMPLE      | legal_document | NULL       | ALL  | NULL          | NULL | NULL    | NULL |   13 |    11.11 | Using where |
++----+-------------+----------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+-- Індекс прискорює пошук за діапазоном; MySQL створює індекс для PRIMARY KEY,
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- UNIQUE і FOREIGN KEY автоматично, додаткові — командою CREATE INDEX
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE INDEX idx_document_drawn ON legal_document (drawn_dt)
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+SHOW INDEX FROM legal_document
+--------------
+
++----------------+------------+-------------------------+--------------+----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Table          | Non_unique | Key_name                | Seq_in_index | Column_name    | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Visible | Expression |
++----------------+------------+-------------------------+--------------+----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| legal_document |          0 | PRIMARY                 |            1 | doc_id         | A         |          13 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| legal_document |          0 | uq_document_form        |            1 | form_number    | A         |          13 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| legal_document |          1 | fk_document_participant |            1 | participant_id | A         |          12 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| legal_document |          1 | fk_document_officer     |            1 | officer_id     | A         |           6 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| legal_document |          1 | fk_document_article     |            1 | article_id     | A         |           8 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| legal_document |          1 | idx_document_drawn      |            1 | drawn_dt       | A         |          13 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
++----------------+------------+-------------------------+--------------+----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+6 rows in set (0.02 sec)
+
+--------------
+EXPLAIN SELECT * FROM legal_document WHERE drawn_dt BETWEEN '2026-09-20' AND '2026-09-21'
+--------------
+
++----+-------------+----------------+------------+-------+--------------------+--------------------+---------+------+------+----------+-----------------------+
+| id | select_type | table          | partitions | type  | possible_keys      | key                | key_len | ref  | rows | filtered | Extra                 |
++----+-------------+----------------+------------+-------+--------------------+--------------------+---------+------+------+----------+-----------------------+
+|  1 | SIMPLE      | legal_document | NULL       | range | idx_document_drawn | idx_document_drawn | 5       | NULL |    5 |   100.00 | Using index condition |
++----+-------------+----------------+------------+-------+--------------------+--------------------+---------+------+------+----------+-----------------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+-- ALTER TABLE: ADD / CHANGE (перейменування і зміна типу) / DROP / RENAME TO
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- (виконуємо на копії, щоб не зачепити робочі таблиці)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE officer_copy AS SELECT officer_id, full_name, phone FROM patrol_officer
+--------------
+
+Query OK, 8 rows affected (0.03 sec)
+Records: 8  Duplicates: 0  Warnings: 0
+
+--------------
+ALTER TABLE officer_copy ADD COLUMN note VARCHAR(50) NULL AFTER full_name
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ALTER TABLE officer_copy CHANGE phone phone_number VARCHAR(20) NULL
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ALTER TABLE officer_copy DROP COLUMN note
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ALTER TABLE officer_copy RENAME TO officer_copy2
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+DESCRIBE officer_copy2
+--------------
+
++--------------+--------------+------+-----+---------+-------+
+| Field        | Type         | Null | Key | Default | Extra |
++--------------+--------------+------+-----+---------+-------+
+| officer_id   | int unsigned | NO   |     | 0       |       |
+| full_name    | varchar(100) | NO   |     | NULL    |       |
+| phone_number | varchar(20)  | YES  |     | NULL    |       |
++--------------+--------------+------+-----+---------+-------+
+3 rows in set (0.00 sec)
+
+--------------
+DROP TABLE officer_copy2
+--------------
+
+Query OK, 0 rows affected (0.03 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Лабораторна №3, варіант 7. Скрипт 4: тригери (завдання 10).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Запускати після 03_lab3_tasks.sql (потрібне поле is_actual).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Тригер 1 (завдання 10 за п. 5 методички): забороняє вилучення АКТУАЛЬНОГО
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--   документа з таблиці legal_document; вилучити можна лише неактуальний.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Тригер 2 (власна задача, обмеження з Lab1): подія має відбуватися в межах
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--   часу наряду, який на неї виїхав (перевірка між двома таблицями).
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- Тригер 3 (приклад із методички, адаптований): статус розгляду документа
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--   не можна перевести «через етап» (більше ніж на 1 крок за один UPDATE);
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+--   у такому разі зміна мовчки скасовується.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- DELIMITER потрібен, бо тіло тригера містить крапки з комою.
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_document_no_delete_actual
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.01 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_incident_in_shift
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.00 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_document_status_step
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.00 sec)
+
+--------------
+CREATE TRIGGER trg_document_no_delete_actual
+BEFORE DELETE ON legal_document FOR EACH ROW
+BEGIN
+    IF OLD.is_actual = 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Заборонено вилучати актуальний документ: спочатку встановіть is_actual = 0';
+    END IF;
+END
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TRIGGER trg_incident_in_shift
+BEFORE INSERT ON incident FOR EACH ROW
+BEGIN
+    DECLARE v_start DATETIME;
+    DECLARE v_end   DATETIME;
+    SELECT start_dt, end_dt INTO v_start, v_end
+    FROM shift WHERE shift_id = NEW.shift_id;
+    IF NEW.event_dt < v_start OR NEW.event_dt > v_end THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Подія поза часом наряду: перевірте event_dt і shift_id';
+    END IF;
+END
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+CREATE TRIGGER trg_document_status_step
+BEFORE UPDATE ON legal_document FOR EACH ROW
+BEGIN
+    -- ENUM('складено','на розгляді','розглянуто','оскаржено'): +0 дає номер значення
+    IF (NEW.review_status + 0) - (OLD.review_status + 0) > 1 THEN
+        SET NEW.review_status = OLD.review_status;
+    END IF;
+END
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+-- Перелік тригерів поточної БД
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT trigger_name, action_timing, event_manipulation, event_object_table
+FROM information_schema.TRIGGERS
+WHERE trigger_schema = DATABASE()
+ORDER BY trigger_name
+--------------
+
++-------------------------------+---------------+--------------------+--------------------+
+| TRIGGER_NAME                  | ACTION_TIMING | EVENT_MANIPULATION | EVENT_OBJECT_TABLE |
++-------------------------------+---------------+--------------------+--------------------+
+| trg_document_no_delete_actual | BEFORE        | DELETE             | legal_document     |
+| trg_document_status_step      | BEFORE        | UPDATE             | legal_document     |
+| trg_incident_in_shift         | BEFORE        | INSERT             | incident           |
++-------------------------------+---------------+--------------------+--------------------+
+3 rows in set (0.00 sec)
+
+Bye
