@@ -1,7 +1,7 @@
 function Experience({ jobs }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:bg-slate-900 dark:border-slate-700">
-      <h2 className="mb-4 border-b border-slate-200 pb-2 text-xl font-semibold text-brand dark:border-slate-700">
+      <h2 className="mb-4 border-b border-slate-200 pb-2 text-xl font-semibold text-heading dark:border-slate-700">
         Досвід роботи
       </h2>
 
@@ -12,7 +12,7 @@ function Experience({ jobs }) {
             className="border-l-2 border-brand-soft pl-4 transition hover:border-brand"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold text-ink">{job.title}</h3>
+              <h3 className="font-semibold text-heading">{job.title}</h3>
               {job.period && (
                 <p className="text-sm text-slate-500">
                   {job.period} · {job.location}

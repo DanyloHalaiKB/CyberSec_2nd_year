@@ -1,23 +1,59 @@
 import { useEffect, useState } from 'react';
 
-const MODAL_DELAY_MS = 60_000; // 1 хвилина
+const MODAL_DELAY_MS = 60_000;       // 1 хвилина
+const DISMISSED_KEY = 'modalDismissed';
+const EXIT_MS = 300;                  // має збігатися з duration-300 нижче
+const OPEN_CONTACT_EVENT = 'open-contact-modal'; // той самий рядок, що у Footer.jsx
 
 // Ендпойнт форми на formspree.io (за методичкою — лише для навчальних цілей)
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/maeqrpvq';
 
+const inputClass =
+  'w-full rounded-md border border-slate-300 p-2 text-sm transition hover:border-brand focus:border-brand focus:outline-2 focus:outline-brand dark:border-slate-600 dark:bg-slate-800';
+
 function ContactForm() {
   const [isOpen, setIsOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  // isRendered — чи є вікно в DOM; shown — чи грає «відкрита» анімація.
+  // Окремо від isOpen, щоб вікно встигало плавно зникнути перед демонтуванням.
+  const [isRendered, setIsRendered] = useState(false);
+  const [shown, setShown] = useState(false);
 
-  // Таймер відкриття. Ефект виконується один раз; у функції очищення
-  // обов'язково знімаємо таймер, інакше після демонтування компонента
-  // React спробує оновити стан неіснуючого компонента.
+  // Таймер відкриття. Якщо користувач уже закривав вікно в цій сесії
+  // (sessionStorage), таймер взагалі не запускаємо. У функції очищення
+  // знімаємо таймер, інакше після демонтування компонента React спробує
+  // оновити стан неіснуючого компонента.
   useEffect(() => {
-    const timerId = setTimeout(() => setIsOpen(true), MODAL_DELAY_MS);
+    if (sessionStorage.getItem(DISMISSED_KEY) === 'true') return;
+
+    // Прапорець перевіряємо ще й у момент спрацювання: користувач міг закрити
+    // вікно (відкрите вручну з підвалу) раніше, ніж минула хвилина.
+    const timerId = setTimeout(() => {
+      if (sessionStorage.getItem(DISMISSED_KEY) !== 'true') setIsOpen(true);
+    }, MODAL_DELAY_MS);
     return () => clearTimeout(timerId);
   }, []);
 
-  // Закриття клавішею Escape
+  // Ручне відкриття: кнопка «Зворотний зв'язок» у підвалі шле подію на window.
+  // На прапорець DISMISSED_KEY це не впливає — вручну вікно можна відкривати завжди.
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener(OPEN_CONTACT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CONTACT_EVENT, open);
+  }, []);
+
+  // Анімація появи/зникнення: розмиття фону й прозорість змінюються плавно
+  useEffect(() => {
+    if (isOpen) {
+      setIsRendered(true);
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+      return () => cancelAnimationFrame(raf);
+    }
+    setShown(false);
+    const timerId = setTimeout(() => setIsRendered(false), EXIT_MS);
+    return () => clearTimeout(timerId);
+  }, [isOpen]);
+
+  // Закриття клавішею Escape (лише поки вікно відкрите)
   useEffect(() => {
     if (!isOpen) return;
 
@@ -31,17 +67,19 @@ function ContactForm() {
 
   function close() {
     setIsOpen(false);
-    // dismissed не дає таймеру відкрити вікно повторно в цій сесії
-    setDismissed(true);
+    // прапорець у sessionStorage не дає таймеру відкрити вікно повторно в цій сесії
+    sessionStorage.setItem(DISMISSED_KEY, 'true');
   }
 
-  // Умовний рендеринг: якщо isOpen хибне — не рендериться нічого
-  if (!isOpen || dismissed) return null;
+  // Умовний рендеринг: поки вікно не потрібне (і анімація зникнення завершена) — нічого не рендеримо
+  if (!isRendered) return null;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <div
-        className="absolute inset-0 bg-black/60"
+        className={`absolute inset-0 transition-[background-color,backdrop-filter] duration-300 motion-reduce:transition-none ${
+          shown ? 'bg-black/60 backdrop-blur-[6px]' : 'bg-black/0 backdrop-blur-none'
+        }`}
         onClick={close}
         aria-hidden="true"
       />
@@ -50,18 +88,20 @@ function ContactForm() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-title"
-        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
+        className={`relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition duration-300 motion-reduce:transition-none dark:bg-slate-900 ${
+          shown ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-95 opacity-0'
+        }`}
       >
         <button
           type="button"
           onClick={close}
           aria-label="Закрити"
-          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition hover:bg-brand-soft hover:text-brand dark:hover:bg-slate-800"
+          className="absolute right-3 top-3 h-8 w-8 rounded-full text-xl leading-none text-slate-400 transition duration-200 hover:rotate-90 hover:bg-brand-soft hover:text-brand dark:hover:bg-slate-800"
         >
           &times;
         </button>
 
-        <h2 id="contact-title" className="text-xl font-semibold text-brand">
+        <h2 id="contact-title" className="text-xl font-semibold text-heading">
           Зворотний зв'язок
         </h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -84,13 +124,13 @@ function ContactForm() {
               required
               maxLength={1000}
               placeholder="Ваше повідомлення…"
-              className="w-full resize-y rounded-md border border-slate-300 p-2 text-sm focus:border-brand focus:outline-2 focus:outline-brand dark:border-slate-600 dark:bg-slate-800"
+              className={`${inputClass} resize-y`}
             />
           </div>
 
           <button
             type="submit"
-            className="rounded-md bg-brand px-4 py-2 font-semibold text-white transition hover:bg-brand/85"
+            className="rounded-md bg-brand px-4 py-2 font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-brand/85 hover:shadow-lg active:translate-y-0 active:shadow-none dark:text-slate-900"
           >
             Надіслати
           </button>
@@ -114,7 +154,7 @@ function Field({ id, label, type, required = false, placeholder }) {
         required={required}
         placeholder={placeholder}
         maxLength={120}
-        className="w-full rounded-md border border-slate-300 p-2 text-sm focus:border-brand focus:outline-2 focus:outline-brand dark:border-slate-600 dark:bg-slate-800"
+        className={inputClass}
       />
     </div>
   );

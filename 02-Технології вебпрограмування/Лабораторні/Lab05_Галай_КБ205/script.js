@@ -172,6 +172,7 @@ function renderReviews(comments) {
    ------------------------------------------------------------------------ */
 
 const MODAL_DELAY_MS = 60_000; // 1 хвилина
+const MODAL_ANIM_MS = 300;     // має збігатися з transition у styles.css
 
 function initContactModal() {
   const modal = document.getElementById('contactModal');
@@ -182,29 +183,44 @@ function initContactModal() {
 
   if (!modal) return;
 
-  const openModal = () => {
-    // якщо користувач уже закривав вікно в цій сесії — більше не показуємо
-    if (sessionStorage.getItem('modalDismissed') === 'true') return;
+  const showModal = () => {
     modal.hidden = false;
+    void modal.offsetWidth;            // примусовий reflow, щоб transition спрацював
+    modal.classList.add('is-open');    // плавне розмиття фону й поява вікна
     document.body.classList.add('is-modal-open');
     closeBtn?.focus();
   };
 
+  // автоматичний показ через таймер: якщо користувач уже закривав вікно
+  // в цій сесії — більше не показуємо
+  const openModal = () => {
+    if (sessionStorage.getItem('modalDismissed') === 'true') return;
+    showModal();
+  };
+
   const closeModal = () => {
-    modal.hidden = true;
+    modal.classList.remove('is-open'); // запускає зворотну анімацію (розмиття зникає)
     document.body.classList.remove('is-modal-open');
     sessionStorage.setItem('modalDismissed', 'true');
+    // ховаємо елемент повністю лише після завершення анімації
+    setTimeout(() => {
+      if (!modal.classList.contains('is-open')) modal.hidden = true;
+    }, MODAL_ANIM_MS);
   };
 
   // Таймер на 60 секунд
   setTimeout(openModal, MODAL_DELAY_MS);
+
+  // Ручний виклик: кнопка у підвалі відкриває вікно будь-коли
+  // (прапорець modalDismissed на ручне відкриття не впливає)
+  document.getElementById('openContact')?.addEventListener('click', showModal);
 
   closeBtn?.addEventListener('click', closeModal);
   backdrop?.addEventListener('click', closeModal);
 
   // Закриття клавішею Escape
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !modal.hidden) closeModal();
+    if (event.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
   });
 
   // Попередження, якщо ендпойнт Formspree ще не підставлений

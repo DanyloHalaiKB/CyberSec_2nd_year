@@ -1,7 +1,7 @@
 function Skills({ groups }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-brand-soft p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand">
+      <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-heading">
         Навички
       </h2>
 
@@ -15,7 +15,7 @@ function Skills({ groups }) {
               {group.items.map((item) => (
                 <li
                   key={item}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs transition hover:border-brand hover:bg-brand hover:text-white dark:bg-slate-900 dark:border-slate-600"
+                  className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs transition hover:border-brand hover:bg-brand hover:text-white dark:hover:text-slate-900 dark:bg-slate-900 dark:border-slate-600"
                 >
                   {item}
                 </li>

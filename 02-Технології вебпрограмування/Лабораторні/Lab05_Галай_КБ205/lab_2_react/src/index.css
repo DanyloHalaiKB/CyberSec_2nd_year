@@ -6,8 +6,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-brand: #4c2a86;
-  --color-brand-soft: #ede7f6;
-  --color-ink: #1c1b1f;
+  --color-brand: #b87311;        /* акцент (як у Лаб.4, світла тема) */
+  --color-brand-soft: #f6f0e7;
+  --color-ink: #1f1e1b;          /* темний фон підвалу */
+  --color-heading: #15130f;      /* заголовки й жирний текст */
   --font-display: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Темна тема: перевизначаємо ті самі токени (клас .dark ставить React на <html>) */
+.dark {
+  --color-brand: #4dc3e0;
+  --color-brand-soft: #16262d;
+  --color-heading: #f7f3ec;
 }

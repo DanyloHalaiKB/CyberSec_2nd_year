@@ -14,13 +14,15 @@
 
 /* ---------- 1. ТОКЕНИ ---------------------------------------------------- */
 :root {
-  --accent:        #0f6f5c;   /* зміна кольорової схеми для перевірки авто-деплою */
-  --accent-soft:   #ede7f6;
-  --text:          #1c1b1f;
-  --text-muted:    #5c5b62;
+  --accent:        #b87311;
+  --accent-soft:   #f6f0e7;
+  --modal-blur:    6px;   /* сила розмиття фону під модальним вікном */
+  --text:          #1f1e1b;
+  --text-muted:    #625f5b;
+  --heading:       #15130f;   /* заголовки й жирний текст */
   --surface:       #ffffff;
-  --bg:            #f4f2f7;
-  --border:        #ddd8e4;
+  --bg:            #f7f6f2;
+  --border:        #e4e3d8;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -77,7 +79,7 @@ a {
 }
 
 strong {
-  color: var(--accent);
+  color: var(--heading);
 }
 
 time {
@@ -126,7 +128,7 @@ time {
 
 .header__name {
   font-size: 2.25rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .header__role {
@@ -171,7 +173,7 @@ time {
   font-size: 1.05rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .card__subtitle {
@@ -238,7 +240,7 @@ time {
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--border);
   font-size: 1.3rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .block__lead {
@@ -297,6 +299,25 @@ time {
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-bottom: var(--space-2);
+}
+
+.footer__btn {
+  padding: 2px var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease,
+              transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.footer__btn:hover {
+  background-color: var(--accent);
+  color: var(--surface);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .footer__copy {
@@ -469,7 +490,7 @@ a:focus-visible,
 
 .review__name {
   font-size: 0.95rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .review__email {
@@ -546,7 +567,19 @@ body.is-modal-open {
 .modal__backdrop {
   position: absolute;
   inset: 0;
+  background-color: rgba(28, 27, 32, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition: background-color 0.3s ease, backdrop-filter 0.3s ease,
+              -webkit-backdrop-filter 0.3s ease;
+}
+
+/* клас .is-open додає/знімає script.js: завдяки transition і фон розмивається,
+   і вікно з'являється плавно — як при відкритті, так і при закритті */
+.modal.is-open .modal__backdrop {
   background-color: rgba(28, 27, 32, 0.6);
+  -webkit-backdrop-filter: blur(var(--modal-blur));
+  backdrop-filter: blur(var(--modal-blur));
 }
 
 .modal__dialog {
@@ -558,6 +591,21 @@ body.is-modal-open {
   border-radius: var(--radius);
   background-color: var(--surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.modal.is-open .modal__dialog {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__backdrop,
+  .modal__dialog {
+    transition: none;
+  }
 }
 
 .modal__close {
@@ -575,14 +623,19 @@ body.is-modal-open {
   cursor: pointer;
 }
 
+.modal__close {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.25s ease;
+}
+
 .modal__close:hover {
   background-color: var(--accent-soft);
   color: var(--accent);
+  transform: rotate(90deg);
 }
 
 .modal__title {
   margin-bottom: var(--space-1);
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .modal__text {
@@ -612,6 +665,14 @@ body.is-modal-open {
   font-size: 0.9rem;
 }
 
+.form__input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form__input:hover {
+  border-color: var(--accent);
+}
+
 .form__input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -634,8 +695,19 @@ body.is-modal-open {
   cursor: pointer;
 }
 
+.form__submit {
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
 .form__submit:hover {
-  background-color: #3b2069;
+  filter: brightness(0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+.form__submit:active {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .form__status {
@@ -650,13 +722,14 @@ body.is-modal-open {
 /* ---------- 13. НІЧНА ТЕМА ----------------------------------------------- */
 /* Перевизначаємо лише токени — усі компоненти підхоплюють нові значення */
 body.dark-mode {
-  --accent:      #c9a7ff;
-  --accent-soft: #2a2333;
-  --text:        #e7e1ee;
-  --text-muted:  #a9a2b5;
-  --surface:     #1b1823;
-  --bg:          #121019;
-  --border:      #3a3448;
+  --accent:      #4dc3e0;
+  --accent-soft: #16262d;
+  --text:        #ece7df;
+  --text-muted:  #ada79d;
+  --heading:     #f7f3ec;   /* заголовки й жирний текст */
+  --surface:     #1d1a16;
+  --bg:          #12100d;
+  --border:      #3d372d;
 }
 
 body.dark-mode .page {
@@ -664,11 +737,11 @@ body.dark-mode .page {
 }
 
 body.dark-mode .tag--primary {
-  color: #1b1823;
+  color: #1d1a16;
 }
 
 body.dark-mode .form__submit {
-  color: #1b1823;
+  color: #1d1a16;
 }
 
 body.dark-mode .footer {

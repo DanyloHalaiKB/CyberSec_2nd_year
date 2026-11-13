@@ -42,7 +42,7 @@ function Reviews() {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <h2 className="mb-2 border-b border-slate-200 pb-2 text-xl font-semibold text-brand dark:border-slate-700">
+      <h2 className="mb-2 border-b border-slate-200 pb-2 text-xl font-semibold text-heading dark:border-slate-700">
         Відгуки попередніх роботодавців
       </h2>
       <p className="mb-4 text-sm text-slate-500">
@@ -65,7 +65,7 @@ function Reviews() {
               key={comment.id}
               className="rounded-xl border border-slate-200 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700"
             >
-              <h3 className="text-sm font-semibold text-brand">
+              <h3 className="text-sm font-semibold text-heading">
                 {index + 1}. {comment.name}
               </h3>
               <a

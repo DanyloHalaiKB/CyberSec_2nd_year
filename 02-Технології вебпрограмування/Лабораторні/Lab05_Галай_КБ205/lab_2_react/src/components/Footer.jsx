@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'systemInfo';
+// Подія, якою кнопка у підвалі просить ContactForm відкрити модальне вікно
+const OPEN_CONTACT_EVENT = 'open-contact-modal';
 
 function Footer({ contacts }) {
   const [info, setInfo] = useState({});
@@ -38,6 +40,13 @@ function Footer({ contacts }) {
         <a href={`tel:${contacts.phoneHref}`} className="transition hover:text-white">
           {contacts.phone}
         </a>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_CONTACT_EVENT))}
+          className="cursor-pointer rounded-full border border-brand px-4 text-brand transition duration-200 hover:-translate-y-0.5 hover:bg-brand hover:text-ink hover:shadow-lg"
+        >
+          Зворотний зв'язок
+        </button>
       </div>
 
       <section className="mt-4 rounded-xl border border-dashed border-slate-600 p-4">
