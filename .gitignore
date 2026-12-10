@@ -30,6 +30,7 @@ desktop.ini
 # --- Згенеровані дані лабораторних (CSV/JSON з реальних прогонів) ---
 **/labs/**/data/*
 !**/labs/lab03/data/seed.json
+!**/labs/lab04/data/nvd_sample.json
 
 # --- ЛР-3: у Git іде seed.json, а файли бази SQLite - ні ---
 **/labs/lab03/data/*.sqlite3
@@ -46,3 +47,6 @@ Claude outputs/
 
 # --- Файли які не подивнні потрапити на GitHub ---
 Guides/
+
+# --- Конспекти предметів (лекції, практичні з УНІКа) - у репо не йдуть ---
+**/Конспект/
