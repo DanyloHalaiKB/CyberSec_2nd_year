@@ -1,0 +1,19 @@
+digraph A { graph [rankdir=LR, nodesep=0.4, ranksep=0.7, fontname="DejaVu Sans", compound=true];
+node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f1f5f9", color="#334155"];
+edge [fontname="DejaVu Sans", fontsize=10, color="#334155"];
+browser [label="Веб-браузер\n(гість, диспетчер,\nадміністратор)", fillcolor="#e0f2fe"];
+subgraph cluster_srv { label="Комп'ютер-сервер (localhost)"; style="rounded,dashed"; color="#64748b"; fontsize=12;
+  subgraph cluster_ap { label="Apache + PHP 8 (XAMPP)"; style="rounded"; color="#2563eb";
+    pages [label="Сторінки *.php\nindex, dispatch, gates,\ncheckin, reports, admin ..."];
+    classes [label="Класи\nApp, Auth, Database,\nCrudTable, GateAssigner, Report"];
+    pages -> classes;
+  }
+  subgraph cluster_db { label="MySQL Server 8.4 - база airport_db"; style="rounded"; color="#0f766e";
+    tbl [label="13 таблиць\nR1-R13", fillcolor="#ccfbf1"];
+    obj [label="Представлення (6)\nПроцедури (3)\nТригери (4)", fillcolor="#ccfbf1"];
+  }
+}
+browser -> pages [label="HTTP\nGET / POST\n+ CSRF-токен"];
+classes -> obj [label="PDO, обліковий запис\nairport_guest (лише SELECT)", lhead=cluster_db];
+classes -> tbl [label="PDO, обліковий запис\nairport_app (DML, без DDL)", lhead=cluster_db];
+}
