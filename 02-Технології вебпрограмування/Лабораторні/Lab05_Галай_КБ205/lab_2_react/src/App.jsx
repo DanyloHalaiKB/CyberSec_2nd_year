@@ -22,43 +22,50 @@ function themeByTime() {
 }
 
 function App() {
-  // Початкове значення обчислюється один раз (ліниво) під час першого рендеру
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || themeByTime());
+  // Ручний вибір живе в sessionStorage (до закриття вкладки), тому при
+  // кожному новому візиті знову працює автоматика за часом доби.
+  // Початкове значення обчислюється один раз (ліниво) під час першого рендеру.
+  const [theme, setTheme] = useState(() => sessionStorage.getItem('themeManual') || themeByTime());
 
-  // Побічний ефект: синхронізуємо стан React із DOM і localStorage.
-  // Залежність [theme] => ефект спрацьовує при КОЖНІЙ зміні теми.
+  // Автоматичне перемикання: перевіряємо час при завантаженні та раз на хвилину,
+  // доки користувач не обрав тему кнопкою. Функція очищення зупиняє таймер.
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('theme', theme);
+    const check = () => {
+      if (!sessionStorage.getItem('themeManual')) setTheme(themeByTime());
+    };
+    check();
+    const id = setInterval(check, 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Застосування теми: клас dark на <body> вмикає варіанти dark: у Tailwind
+  // та перевизначає кольорові токени (--color-brand тощо) з index.css.
+  useEffect(() => {
+    document.body.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    sessionStorage.setItem('themeManual', next);
+    setTheme(next);
+  }
 
   return (
-    <div className="min-h-screen bg-slate-100 font-display text-ink transition-colors dark:bg-slate-950 dark:text-slate-100">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-slate-100 px-3 py-6 font-display text-slate-800 transition-colors sm:px-6 sm:py-10 dark:bg-slate-950 dark:text-slate-100">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <Header name={cv.name} role={cv.role} contacts={cv.contacts}>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </Header>
 
-        <div className="relative">
-          <Header name={cv.name} role={cv.role} contacts={cv.contacts} />
-          <div className="absolute right-6 top-6">
-            <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          </div>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <main className="flex flex-col gap-6">
-            <Profile paragraphs={cv.profile} />
-            <Experience jobs={cv.experience} />
-            <Education items={cv.education} />
-            <Projects items={cv.projects} />
-            <Reviews />
-          </main>
-
-          <aside className="flex flex-col gap-6">
-            <Skills groups={cv.skills} />
-            <Languages items={cv.languages} />
-          </aside>
-        </div>
+        <main className="space-y-10 p-6 sm:p-10">
+          <Profile paragraphs={cv.profile} />
+          <Experience jobs={cv.experience} />
+          <Education items={cv.education} />
+          <Skills groups={cv.skills} />
+          <Languages items={cv.languages} />
+          <Projects items={cv.projects} />
+          <Reviews />
+        </main>
 
         <Footer contacts={cv.contacts} />
       </div>

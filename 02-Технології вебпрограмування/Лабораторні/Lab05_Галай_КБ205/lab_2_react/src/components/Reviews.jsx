@@ -41,21 +41,21 @@ function Reviews() {
   }, []);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <h2 className="mb-2 border-b border-slate-200 pb-2 text-xl font-semibold text-heading dark:border-slate-700">
+    <section id="reviews" className="scroll-mt-6">
+      <h2 className="mb-4 border-b-2 border-amber-200 pb-2 text-2xl font-bold text-slate-900 dark:border-cyan-900/60 dark:text-slate-50">
         Відгуки попередніх роботодавців
       </h2>
-      <p className="mb-4 text-sm text-slate-500">
-        Джерело: <code className="rounded bg-brand-soft px-1 dark:bg-slate-800">posts/{VARIANT}/comments</code>
+      <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+        Джерело: <code className="rounded bg-amber-50 px-1 dark:bg-slate-800">posts/{VARIANT}/comments</code>
       </p>
 
-      {/* Умовний рендеринг через оператор && та тернарний оператор */}
+      {/* Умовний рендеринг через оператор && */}
       {status === 'loading' && (
-        <p className="text-slate-500">Завантаження відгуків…</p>
+        <p className="text-slate-500 dark:text-slate-400">Завантаження відгуків…</p>
       )}
 
       {status === 'error' && (
-        <p className="text-red-600">Не вдалося завантажити відгуки: {error}</p>
+        <p className="text-red-600 dark:text-red-400">Не вдалося завантажити відгуки: {error}</p>
       )}
 
       {status === 'ready' && (
@@ -63,20 +63,18 @@ function Reviews() {
           {comments.map((comment, index) => (
             <article
               key={comment.id}
-              className="rounded-xl border border-slate-200 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700"
+              className="rounded-xl border border-t-4 border-slate-200 border-t-amber-600 bg-slate-50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-700 dark:border-t-cyan-500 dark:bg-slate-800/60"
             >
-              <h3 className="text-sm font-semibold text-heading">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                 {index + 1}. {comment.name}
               </h3>
               <a
                 href={`mailto:${comment.email}`}
-                className="text-xs text-slate-500 underline-offset-2 hover:underline"
+                className="text-xs text-slate-500 underline-offset-4 hover:underline dark:text-slate-400"
               >
                 {comment.email}
               </a>
-              <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-                {comment.body}
-              </p>
+              <p className="mt-2 text-sm">{comment.body}</p>
             </article>
           ))}
         </div>
