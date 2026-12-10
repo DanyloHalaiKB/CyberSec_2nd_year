@@ -1,0 +1,16 @@
+digraph UC { graph [rankdir=LR, nodesep=0.25, ranksep=1.1, fontname="DejaVu Sans"]; node [fontname="DejaVu Sans", fontsize=11]; edge [arrowhead=none, color="#475569"];
+guest [shape=none, label="🧍\nГість\n(пасажир)"]; disp [shape=none, label="🧍\nДиспетчер"]; admin [shape=none, label="🧍\nАдміністратор"];
+subgraph cluster_s { label="Інформаційно-довідникова підсистема аеропорту"; style=rounded; color="#1e3a8a";
+ node [shape=ellipse, style=filled, fillcolor="#eef2ff", color="#1e3a8a"];
+ u1 [label="Переглянути табло"]; u2 [label="Знайти рейс"]; u3 [label="Довідка: термінали,\nавіакомпанії, напрямки"];
+ u4 [label="Увійти в систему"]; u5 [label="Сформувати добовий план"]; u6 [label="Змінити статус,\nчас, гейт, борт"];
+ u7 [label="Автопризначення гейтів"]; u8 [label="Зареєструвати пасажира"]; u9 [label="Сформувати звіти, CSV"];
+ u10 [label="Вести довідники (CRUD)"]; u11 [label="Редагувати дні розкладу"]; u12 [label="Керувати користувачами"];
+ u13 [label="Переглянути журнал аудиту"];
+}
+guest -> u1; guest -> u2; guest -> u3;
+disp -> u4; disp -> u5; disp -> u6; disp -> u7; disp -> u8; disp -> u9;
+admin -> u4; admin -> u10; admin -> u11; admin -> u12; admin -> u13;
+admin -> disp [label="успадковує\nправа", arrowhead=empty, style=dashed, fontsize=9, fontname="DejaVu Sans"];
+disp -> guest [label="успадковує\nправа", arrowhead=empty, style=dashed, fontsize=9, fontname="DejaVu Sans"];
+}
