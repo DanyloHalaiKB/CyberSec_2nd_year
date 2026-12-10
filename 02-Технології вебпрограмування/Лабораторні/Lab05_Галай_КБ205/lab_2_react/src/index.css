@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Tailwind v4: вмикаємо темну тему за класом .dark на кореневому елементі
+/* Tailwind v4: вмикаємо темну тему за класом .dark на <body> або будь-якому предку
    (за замовчуванням Tailwind орієнтується на системну тему через prefers-color-scheme,
    а нам потрібне ручне керування зі стану React). */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -13,7 +13,7 @@
   --font-display: "Segoe UI", system-ui, sans-serif;
 }
 
-/* Темна тема: перевизначаємо ті самі токени (клас .dark ставить React на <html>) */
+/* Темна тема: перевизначаємо ті самі токени (клас .dark ставить React на <body>) */
 .dark {
   --color-brand: #4dc3e0;
   --color-brand-soft: #16262d;

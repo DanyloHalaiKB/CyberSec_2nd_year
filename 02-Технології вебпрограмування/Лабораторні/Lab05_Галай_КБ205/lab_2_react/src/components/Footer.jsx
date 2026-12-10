@@ -32,28 +32,38 @@ function Footer({ contacts }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="rounded-2xl bg-ink px-6 py-6 text-slate-300">
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <a href={`mailto:${contacts.email}`} className="transition hover:text-white">
+    <footer className="bg-slate-900 p-6 text-sm text-slate-300 sm:px-10 dark:bg-black">
+      <h2 className="mb-2 text-base font-semibold text-white">Контакти</h2>
+      <p>
+        <a
+          className="text-amber-300 underline-offset-4 hover:text-white hover:underline dark:text-cyan-300"
+          href={`mailto:${contacts.email}`}
+        >
           {contacts.email}
-        </a>
-        <a href={`tel:${contacts.phoneHref}`} className="transition hover:text-white">
+        </a>{' '}
+        ·{' '}
+        <a
+          className="text-amber-300 underline-offset-4 hover:text-white hover:underline dark:text-cyan-300"
+          href={`tel:${contacts.phoneHref}`}
+        >
           {contacts.phone}
         </a>
+      </p>
+      <p className="mt-2">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_CONTACT_EVENT))}
-          className="cursor-pointer rounded-full border border-brand px-4 text-brand transition duration-200 hover:-translate-y-0.5 hover:bg-brand hover:text-ink hover:shadow-lg"
+          className="cursor-pointer rounded-full border border-amber-300 px-4 py-1 text-amber-300 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 hover:text-slate-900 hover:shadow-lg dark:border-cyan-300 dark:text-cyan-300 dark:hover:bg-cyan-300"
         >
           Зворотний зв'язок
         </button>
-      </div>
+      </p>
 
       <section className="mt-4 rounded-xl border border-dashed border-slate-600 p-4">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
           Системна інформація (з localStorage)
         </h2>
-        <dl className="grid grid-cols-[minmax(110px,180px)_1fr] gap-x-4 gap-y-1 text-xs">
+        <dl className="grid grid-cols-[minmax(110px,200px)_1fr] gap-x-4 gap-y-1 text-xs">
           {Object.entries(info).map(([key, value]) => (
             <div key={key} className="contents">
               <dt className="font-semibold text-slate-400">{key}</dt>
@@ -63,8 +73,15 @@ function Footer({ contacts }) {
         </dl>
       </section>
 
-      <p className="mt-3 text-xs text-slate-500">
-        © {year} Danylo Halai · Лабораторна робота №5
+      <p className="mt-3">
+        <small className="text-slate-400">
+          &copy; {year} Danylo Halai. Лабораторна робота №5, НУ «Львівська політехніка».
+        </small>
+      </p>
+      <p className="mt-2">
+        <a className="font-medium text-amber-300 hover:text-white dark:text-cyan-300" href="#top">
+          Нагору ↑
+        </a>
       </p>
     </footer>
   );

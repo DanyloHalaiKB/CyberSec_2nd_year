@@ -1,14 +1,12 @@
 function Profile({ paragraphs }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:bg-slate-900 dark:border-slate-700">
-      <h2 className="mb-4 border-b border-slate-200 pb-2 text-xl font-semibold text-heading dark:border-slate-700">
-        Профіль
-      </h2>
-      {paragraphs.map((text, i) => (
-        <p key={i} className="mb-3 text-slate-700 last:mb-0 dark:text-slate-300">
-          {text}
-        </p>
-      ))}
+    <section id="profile" className="scroll-mt-6">
+      <h2 className="mb-4 border-b-2 border-amber-200 pb-2 text-2xl font-bold text-slate-900 dark:border-cyan-900/60 dark:text-slate-50">Профіль</h2>
+      <div className="space-y-3 rounded-xl border-l-4 border-amber-600 bg-amber-50 p-5 leading-relaxed dark:border-cyan-500 dark:bg-slate-800/60">
+        {paragraphs.map((text, i) => (
+          <p key={i}>{text}</p>
+        ))}
+      </div>
     </section>
   );
 }

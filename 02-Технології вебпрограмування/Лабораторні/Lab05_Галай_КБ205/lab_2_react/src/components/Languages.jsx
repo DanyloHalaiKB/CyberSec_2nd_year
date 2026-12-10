@@ -1,14 +1,14 @@
 function Languages({ items }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:bg-slate-900 dark:border-slate-700">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-heading">
-        Мови
-      </h2>
-      <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+    <section id="languages" className="scroll-mt-6">
+      <h2 className="mb-4 border-b-2 border-amber-200 pb-2 text-2xl font-bold text-slate-900 dark:border-cyan-900/60 dark:text-slate-50">Мови</h2>
+      <ul className="flex flex-wrap gap-3">
         {items.map((lang) => (
-          <li key={lang.id} className="flex justify-between py-1.5 text-sm">
-            <span className="text-heading">{lang.name}</span>
-            <span className="text-slate-500">{lang.level}</span>
+          <li
+            key={lang.id}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 shadow-sm transition hover:scale-105 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-cyan-500"
+          >
+            {lang.name} — {lang.level}
           </li>
         ))}
       </ul>
