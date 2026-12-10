@@ -1,4 +1,4 @@
-/* =========================================================================
+/* ------------------
    Лабораторна робота №6 — Бекенд-сервіс на Node.js
    Галай Данило, КБ-205
    Варіант 7 → фреймворк Koa, додаткове поле phone (необов'язкове)
@@ -8,7 +8,7 @@
      2. приймає POST /api/contact, валідує дані
      3. дописує звернення у data/feedback.jsonl (формат JSON Lines)
      4. слухає 0.0.0.0:3000 — доступний з іншого пристрою локальної мережі
-   ========================================================================= */
+   ------------------ */
 
 import Koa from 'koa';
 import Router from '@koa/router';
@@ -20,11 +20,12 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/* ---------- Шляхи ---------------------------------------------------------
+/* ---------- Шляхи ----------
    __dirname недоступний у ES-модулях, тому обчислюємо його вручну.
    Усі шляхи будуються від каталогу проєкту через node:path — так сервер
    працює незалежно від того, з якої теки його запустили.
-   ------------------------------------------------------------------------ */
+   --------------------------- */
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -36,7 +37,7 @@ const PORT = 3000;
 
 const MAX_BODY = '10kb';
 
-/* ---------- Правила валідації --------------------------------------------- */
+/* ---------- Правила валідації ---------- */
 const LIMITS = {
   name: 60,
   email: 120,
@@ -45,7 +46,7 @@ const LIMITS = {
   phone: 30,
 };
 
-// Базова перевірка формату пошти: щось@щось.домен без пробілів
+// Базова перевірка формату пошти: example@email.домен без пробілів
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Варіант 7: поле phone необов'язкове; якщо заповнене — лише + цифри пробіли ( ) -
@@ -114,16 +115,16 @@ function validate(body) {
   return { ok: true, record };
 }
 
-/* ---------- Запис у файл --------------------------------------------------
+/* ---------- Запис у файл ----------
    JSON Lines: один рядок = один завершений JSON-об'єкт.
    appendFile дописує рядок у кінець, не читаючи й не перезаписуючи файл.
-   ------------------------------------------------------------------------ */
+   ---------------------------------- */
 async function saveRecord(record) {
   await mkdir(DATA_DIR, { recursive: true });
   await appendFile(DATA_FILE, JSON.stringify(record) + '\n', 'utf8');
 }
 
-/* ---------- Застосунок ----------------------------------------------------- */
+/* ---------- Застосунок ---------- */
 const app = new Koa();
 const router = new Router();
 
@@ -155,14 +156,14 @@ router.post('/api/contact', async (ctx) => {
   const result = validate(ctx.request.body);
 
   if (!result.ok) {
-    ctx.status = 400;                       // Bad Request
+    ctx.status = 400;
     ctx.body = { ok: false, error: result.error };
     return;
   }
 
   await saveRecord(result.record);
 
-  ctx.status = 201;                         // Created
+  ctx.status = 201;
   ctx.body = {
     ok: true,
     message: 'Feedback saved locally.',
